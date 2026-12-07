@@ -322,20 +322,28 @@
                 <span class="text-[10px] font-bold text-blue-700 bg-white px-2 py-1 rounded-full">MAP VIEW: 30 KM</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
-                <input id="find-country" list="dl-country" autocomplete="off" placeholder="Country" onchange="onFindFilterChange('country')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
-                <input id="find-division" list="dl-division" autocomplete="off" placeholder="Division / State" onchange="onFindFilterChange('division')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
-                <input id="find-district" list="dl-district" autocomplete="off" placeholder="District" onchange="onFindFilterChange('district')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
-                <input id="find-city" list="dl-city" autocomplete="off" placeholder="City" onchange="onFindFilterChange('city')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                <div class="min-w-0">
+                    <select id="find-country" onchange="onFindFilterChange('country')" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500"><option value="">Country</option></select>
+                    <input id="find-country-custom" type="text" placeholder="Type country" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="hidden mt-1 min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                </div>
+                <div class="min-w-0">
+                    <select id="find-division" onchange="onFindFilterChange('division')" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500"><option value="">Division / State</option></select>
+                    <input id="find-division-custom" type="text" placeholder="Type division / state" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="hidden mt-1 min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                </div>
+                <div class="min-w-0">
+                    <select id="find-district" onchange="onFindFilterChange('district')" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500"><option value="">District</option></select>
+                    <input id="find-district-custom" type="text" placeholder="Type district" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="hidden mt-1 min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                </div>
+                <div class="min-w-0">
+                    <select id="find-city" onchange="onFindFilterChange('city')" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500"><option value="">City</option></select>
+                    <input id="find-city-custom" type="text" placeholder="Type city" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="hidden mt-1 min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                </div>
             </div>
-            <datalist id="dl-country"></datalist>
-            <datalist id="dl-division"></datalist>
-            <datalist id="dl-district"></datalist>
-            <datalist id="dl-city"></datalist>
             <div class="grid grid-cols-3 gap-2">
                 <button onclick="findNearbyPeople()" class="col-span-2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition active:scale-95">Show on map</button>
                 <button onclick="clearAreaFilter()" class="py-2.5 rounded-xl bg-white border border-blue-100 text-slate-600 text-xs font-bold transition active:scale-95">Clear</button>
             </div>
-            <p id="find-results-summary" class="text-[11px] text-slate-600">Pick from the suggestions or type any place. Only the country is required. The map shows a 30 km area, and people appear on it only if someone is there.</p>
+            <p id="find-results-summary" class="text-[11px] text-slate-600">Choose a country (other levels are optional). Pick “Other” in any list to type a place that is not listed. The map shows a 30 km area; people appear only if someone is there.</p>
         </div>
         <div class="px-4 pt-3">
             <input id="nearby-search" type="search" oninput="renderNearbyList()" placeholder="Find by name, country, division, district or city..." class="w-full px-3 py-3 rounded-xl bg-slate-100 border border-slate-200 text-sm outline-none focus:border-blue-500">
@@ -469,7 +477,7 @@
         </div>
  
         <!-- Picture-in-Picture Local Video Preview -->
-        <div id="local-video-wrapper" class="hidden fixed top-20 right-5 z-30 w-28 sm:w-36 h-40 sm:h-48 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/25 bg-slate-900">
+        <div id="local-video-wrapper" class="hidden fixed top-20 right-4 z-30 w-24 sm:w-32 h-32 sm:h-44 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/40 bg-slate-900">
             <video id="local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
         </div>
  
@@ -496,6 +504,10 @@
             <div id="active-call-controls" class="flex items-center justify-center gap-5 bg-white/10 backdrop-blur-xl border border-white/15 px-6 py-3.5 rounded-3xl shadow-2xl">
                 <button id="btn-toggle-mic" onclick="toggleCallMic()" title="Mute / Unmute" class="w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90">
                     <i id="icon-call-mic" class="ph-fill ph-microphone text-xl"></i>
+                </button>
+ 
+                <button id="btn-toggle-speaker" onclick="toggleSpeaker()" title="Loudspeaker On / Off" class="w-12 h-12 rounded-2xl bg-emerald-500/80 hover:bg-emerald-500 text-white flex items-center justify-center transition active:scale-90">
+                    <i id="icon-call-speaker" class="ph-fill ph-speaker-high text-xl"></i>
                 </button>
  
                 <button id="btn-toggle-cam" onclick="toggleCallCamera()" title="Camera On / Off" class="hidden w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90">
@@ -540,7 +552,18 @@
             iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun1.l.google.com:19302' },
-                { urls: 'stun:stun2.l.google.com:19302' }
+                { urls: 'stun:stun2.l.google.com:19302' },
+                // Free public relay so calls still connect behind strict NAT / mobile data.
+                // For production, replace with your own TURN server credentials.
+                {
+                    urls: [
+                        'turn:openrelay.metered.ca:80',
+                        'turn:openrelay.metered.ca:443',
+                        'turn:openrelay.metered.ca:443?transport=tcp'
+                    ],
+                    username: 'openrelayproject',
+                    credential: 'openrelayproject'
+                }
             ]
         };
  
@@ -585,6 +608,7 @@
             pendingCandidates: [],
             micEnabled: true,
             camEnabled: true,
+            speakerOn: true,
             connectedAt: null,
             timerInterval: null,
             ringTimeout: null
@@ -1221,7 +1245,7 @@
                 if (state.activeChatPeerId === packet.id && state.peers[packet.id]) {
                     showPeerTypingIndicator(state.peers[packet.id].name);
                 }
-            } else if (packet.to === state.currentUser.id && packet.type && packet.type.startsWith('call-')) {
+            } else if (packet.to === state.currentUser.id && packet.type && (packet.type.startsWith('call-') || packet.type === 'ice-candidate')) {
                 handleIncomingCallSignal(packet);
             }
         }
@@ -1510,31 +1534,96 @@
                 (!filters.district || norm(p.district) === norm(filters.district))
             ).map(p => p[field]));
         }
-        function setDatalist(id, values) {
-            const el = document.getElementById(id);
-            if (el) el.innerHTML = values.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+        const FIND_LEVELS = ['country','division','district','city'];
+        const FIND_PLACEHOLDERS = { country:'Country', division:'Division / State', district:'District', city:'City' };
+ 
+        function findValue(level) {
+            const sel = document.getElementById('find-' + level);
+            if (!sel) return '';
+            if (sel.value === '__other__') return document.getElementById('find-' + level + '-custom').value.trim();
+            return sel.value.trim();
         }
         function readFindFilter() {
-            const get = id => document.getElementById(id).value.trim();
-            return { country: get('find-country'), division: get('find-division'), district: get('find-district'), city: get('find-city') };
+            return { country: findValue('country'), division: findValue('division'), district: findValue('district'), city: findValue('city') };
         }
-        // Rebuild the suggestion lists from built-in data + people currently known on the network.
+        // Fill a <select> with real options (keeps the current choice when still available).
+        function fillFindSelect(level, values, placeholder) {
+            const sel = document.getElementById('find-' + level);
+            if (!sel) return;
+            const keep = sel.value;
+            const list = sortedUnique(values);
+            sel.innerHTML = `<option value="">${escapeHtml(placeholder || FIND_PLACEHOLDERS[level])}</option>` +
+                list.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('') +
+                `<option value="__other__">Other (type manually)</option>`;
+            if (keep && (keep === '__other__' || list.includes(keep))) sel.value = keep;
+            document.getElementById('find-' + level + '-custom').classList.toggle('hidden', sel.value !== '__other__');
+        }
+ 
+        // Online place lists (states and cities for any country). Cached; failures fall back to people-based lists.
+        const geoListCache = {};
+        async function postGeoList(path, body) {
+            const key = path + JSON.stringify(body);
+            if (key in geoListCache) return geoListCache[key];
+            geoListCache[key] = []; // mark as requested so we never loop
+            try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 9000);
+                const res = await fetch('https://countriesnow.space/api/v0.1/countries/' + path, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body), signal: ctrl.signal
+                });
+                clearTimeout(timer);
+                const json = await res.json();
+                const data = path === 'states' ? (json?.data?.states || []).map(x => x.name) : (json?.data || []);
+                geoListCache[key] = data.filter(v => typeof v === 'string' && v);
+            } catch (e) { console.warn('Place list unavailable:', path, e); }
+            populateFindFilters();
+            return geoListCache[key];
+        }
+        function cachedGeoList(path, body) {
+            const key = path + JSON.stringify(body);
+            if (!(key in geoListCache)) { postGeoList(path, body); return []; }
+            return geoListCache[key];
+        }
+ 
         function populateFindFilters() {
-            if (!document.getElementById('dl-country')) return;
+            if (!document.getElementById('find-country')) return;
             const f = readFindFilter();
             const isBD = norm(f.country) === 'bangladesh';
             const bdKey = Object.keys(BD_DISTRICTS).find(k => norm(k) === norm(f.division));
  
-            setDatalist('dl-country', sortedUnique([...worldwideCountries(), ...peerLocationValues('country')]));
-            setDatalist('dl-division', sortedUnique([...(isBD ? BD_DIVISIONS : []), ...peerLocationValues('division',{country:f.country})]));
-            const bdDistricts = isBD ? (bdKey ? BD_DISTRICTS[bdKey] : Object.values(BD_DISTRICTS).flat()) : [];
-            setDatalist('dl-district', sortedUnique([...bdDistricts, ...peerLocationValues('district',{country:f.country,division:f.division})]));
-            setDatalist('dl-city', sortedUnique([...(isBD && f.district ? [f.district] : []), ...peerLocationValues('city',{country:f.country,division:f.division,district:f.district})]));
+            fillFindSelect('country', [...worldwideCountries(), ...peerLocationValues('country')]);
+ 
+            // Division / state
+            let divisions = [...peerLocationValues('division',{country:f.country})];
+            if (isBD) divisions.push(...BD_DIVISIONS);
+            else if (f.country) divisions.push(...cachedGeoList('states', { country: f.country }));
+            fillFindSelect('division', divisions);
+ 
+            // District
+            let districts = [...peerLocationValues('district',{country:f.country,division:f.division})];
+            if (isBD) districts.push(...(bdKey ? BD_DISTRICTS[bdKey] : Object.values(BD_DISTRICTS).flat()));
+            fillFindSelect('district', districts);
+ 
+            // City
+            let cities = [...peerLocationValues('city',{country:f.country,division:f.division,district:f.district})];
+            if (isBD && f.district) cities.push(f.district);
+            if (f.country && f.division) {
+                const stateName = isBD ? f.division + ' Division' : f.division;
+                cities.push(...cachedGeoList('state/cities', { country: f.country, state: stateName }));
+            } else if (f.country && !isBD && !f.division) {
+                // no state chosen: offer nothing extra (keeps the list short and relevant)
+            }
+            fillFindSelect('city', cities);
         }
-        // Changing a parent level clears the levels below it.
+        // Changing a level clears the levels below it and refreshes their lists.
         function onFindFilterChange(level) {
-            const order = ['country','division','district','city'];
-            order.slice(order.indexOf(level) + 1).forEach(l => { document.getElementById('find-' + l).value = ''; });
+            const sel = document.getElementById('find-' + level);
+            document.getElementById('find-' + level + '-custom').classList.toggle('hidden', sel.value !== '__other__');
+            FIND_LEVELS.slice(FIND_LEVELS.indexOf(level) + 1).forEach(l => {
+                document.getElementById('find-' + l).value = '';
+                document.getElementById('find-' + l + '-custom').value = '';
+            });
             populateFindFilters();
         }
  
@@ -1640,7 +1729,10 @@
             activeMapCenter = null;
             activeFindFilter = null;
             if (searchAreaCircle) { map.removeLayer(searchAreaCircle); searchAreaCircle = null; }
-            ['country','division','district','city'].forEach(l => { document.getElementById('find-' + l).value = ''; });
+            FIND_LEVELS.forEach(l => {
+                document.getElementById('find-' + l).value = '';
+                document.getElementById('find-' + l + '-custom').value = '';
+            });
             populateFindFilters();
             Object.values(state.peers).forEach(p => {
                 const marker = peerMarkers[p.id];
@@ -1648,7 +1740,7 @@
             });
             updateGeographicSubscriptions();
             document.getElementById('area-result-banner').classList.add('hidden');
-            document.getElementById('find-results-summary').textContent = 'Pick from the suggestions or type any place. Only the country is required. The map shows a 30 km area, and people appear on it only if someone is there.';
+            document.getElementById('find-results-summary').textContent = 'Choose a country (other levels are optional). Pick “Other” in any list to type a place that is not listed. The map shows a 30 km area; people appear only if someone is there.';
             renderNearbyList();
             if (state.currentUser.lat !== null) recenterOnUser(true);
         }
@@ -1973,8 +2065,8 @@
  
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    audio: true,
-                    video: mode === 'video' ? { facingMode: 'user' } : false
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                    video: mode === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false
                 });
  
                 callState.active = true;
@@ -2036,6 +2128,9 @@
                     handleIncomingMeshPacket({ type: 'presence', id: senderId, ...packet.callerProfile });
                 }
  
+                // Same offer delivered twice (BroadcastChannel + MQTT): ignore the duplicate
+                if (callState.active && callState.peerId === senderId && callState.direction === 'incoming') return;
+ 
                 // Busy check
                 if (callState.active) {
                     publishDirectPacket(senderId, {
@@ -2067,14 +2162,21 @@
  
             } else if (packet.type === 'call-answer') {
                 if (!callState.active || callState.peerId !== senderId || !callState.pc) return;
+                if (callState.pc.signalingState !== 'have-local-offer') return; // duplicate answer
                 clearTimeout(callState.ringTimeout);
  
-                await callState.pc.setRemoteDescription(new RTCSessionDescription(packet.sdp));
-                for (const cand of callState.pendingCandidates) {
-                    await callState.pc.addIceCandidate(new RTCIceCandidate(cand));
+                try {
+                    await callState.pc.setRemoteDescription(new RTCSessionDescription(packet.sdp));
+                    for (const cand of callState.pendingCandidates) {
+                        try { await callState.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+                    }
+                    callState.pendingCandidates = [];
+                    document.getElementById('call-status-text').textContent = 'Connecting...';
+                } catch (e) {
+                    console.error('Could not apply call answer:', e);
+                    showToast('Call setup failed. Please try again.', 'info');
+                    endCurrentCall(true);
                 }
-                callState.pendingCandidates = [];
-                markCallConnected();
  
             } else if (packet.type === 'ice-candidate') {
                 if (!callState.active || callState.peerId !== senderId) return;
@@ -2115,8 +2217,8 @@
  
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    audio: true,
-                    video: mode === 'video' ? { facingMode: 'user' } : false
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                    video: mode === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false
                 });
  
                 callState.localStream = stream;
@@ -2143,7 +2245,7 @@
                 callState.pendingOffer = null;
  
                 for (const cand of callState.pendingCandidates) {
-                    await callState.pc.addIceCandidate(new RTCIceCandidate(cand));
+                    try { await callState.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
                 }
                 callState.pendingCandidates = [];
  
@@ -2156,8 +2258,7 @@
                     to: peerId,
                     sdp: answer
                 });
- 
-                markCallConnected();
+                document.getElementById('call-status-text').textContent = 'Connecting...';
             } catch (err) {
                 console.error('Failed to accept call:', err);
                 showToast('Permission denied for microphone/camera.', 'info');
@@ -2197,24 +2298,49 @@
             };
  
             pc.ontrack = (event) => {
-                const remoteStream = event.streams[0];
+                let remoteStream = event.streams && event.streams[0];
+                if (!remoteStream) {
+                    remoteStream = callState.remoteStream || new MediaStream();
+                    remoteStream.addTrack(event.track);
+                }
                 callState.remoteStream = remoteStream;
  
+                // Sound always plays through the audio element so the speaker button controls it.
+                const remoteAudio = document.getElementById('remote-audio');
+                remoteAudio.srcObject = remoteStream;
+                remoteAudio.play().catch(() => {});
+ 
                 if (callState.mode === 'video') {
+                    // Friend's video fills the screen; it is muted because the audio element plays the sound.
                     const remoteVideo = document.getElementById('remote-video');
+                    remoteVideo.muted = true;
                     remoteVideo.srcObject = remoteStream;
                     remoteVideo.classList.remove('hidden');
+                    remoteVideo.play().catch(() => {});
                     document.getElementById('call-video-vignette').classList.remove('hidden');
                     document.getElementById('call-center-stage').classList.add('opacity-0', 'pointer-events-none');
-                } else {
-                    const remoteAudio = document.getElementById('remote-audio');
-                    remoteAudio.srcObject = remoteStream;
                 }
+                applySpeakerRoute();
             };
  
+            let disconnectTimer = null;
             pc.onconnectionstatechange = () => {
-                if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
-                    endCurrentCall(true);
+                if (pc.connectionState === 'connected') {
+                    clearTimeout(disconnectTimer);
+                    markCallConnected();
+                    applySpeakerRoute();
+                } else if (pc.connectionState === 'disconnected') {
+                    // Often a short network blip: wait before hanging up
+                    clearTimeout(disconnectTimer);
+                    disconnectTimer = setTimeout(() => {
+                        if (callState.pc === pc && pc.connectionState !== 'connected') endCurrentCall(true, 'Connection lost');
+                    }, 8000);
+                } else if (pc.connectionState === 'failed') {
+                    clearTimeout(disconnectTimer);
+                    if (callState.pc === pc) {
+                        showToast('Could not connect the call. Check both internet connections.', 'info');
+                        endCurrentCall(true, 'Connection failed');
+                    }
                 }
             };
         }
@@ -2253,6 +2379,9 @@
                 document.getElementById('active-call-controls').classList.remove('hidden');
             }
  
+            // Loudspeaker starts ON for every call
+            callState.speakerOn = true;
+            updateSpeakerButton();
             // Reset mic & cam button visuals
             document.getElementById('icon-call-mic').className = 'ph-fill ph-microphone text-xl';
             document.getElementById('btn-toggle-mic').classList.remove('bg-rose-600');
@@ -2272,6 +2401,46 @@
                 const elapsedSec = Math.floor((Date.now() - callState.connectedAt) / 1000);
                 document.getElementById('call-timer').textContent = formatDuration(elapsedSec);
             }, 1000);
+        }
+ 
+        // --- LOUDSPEAKER ON / OFF ---
+        function updateSpeakerButton() {
+            const btn = document.getElementById('btn-toggle-speaker');
+            const icon = document.getElementById('icon-call-speaker');
+            if (!btn || !icon) return;
+            icon.className = callState.speakerOn ? 'ph-fill ph-speaker-high text-xl' : 'ph-fill ph-speaker-low text-xl';
+            btn.classList.toggle('bg-emerald-500/80', callState.speakerOn);
+            btn.classList.toggle('bg-white/15', !callState.speakerOn);
+        }
+ 
+        // Routes sound to the loudspeaker, or to the earpiece when the browser exposes one.
+        // Where a browser cannot choose an output (e.g. iPhone Safari), "off" lowers the volume instead.
+        async function applySpeakerRoute() {
+            const outputs = [document.getElementById('remote-audio')].filter(Boolean);
+            let routed = false;
+            try {
+                if (outputs[0] && typeof outputs[0].setSinkId === 'function' && navigator.mediaDevices.enumerateDevices) {
+                    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+                    const speaker = devices.find(d => /speaker/i.test(d.label) && !/ear|receiver/i.test(d.label)) ||
+                                    devices.find(d => d.deviceId === 'default');
+                    const earpiece = devices.find(d => /ear|receiver|handset/i.test(d.label));
+                    const target = callState.speakerOn ? speaker : earpiece;
+                    if (target) {
+                        for (const el of outputs) await el.setSinkId(target.deviceId);
+                        routed = true;
+                    }
+                }
+            } catch (e) { console.warn('Audio output routing unavailable:', e); }
+            outputs.forEach(el => { el.volume = (callState.speakerOn || routed) ? 1 : 0.3; });
+            return routed;
+        }
+ 
+        async function toggleSpeaker() {
+            callState.speakerOn = !callState.speakerOn;
+            updateSpeakerButton();
+            const routed = await applySpeakerRoute();
+            showToast(callState.speakerOn ? 'Loudspeaker on'
+                : (routed ? 'Loudspeaker off (earpiece)' : 'Loudspeaker off (quiet mode)'), 'info');
         }
  
         function toggleCallMic() {
@@ -2465,4 +2634,3 @@
     </script>
 </body>
 </html>
- 
