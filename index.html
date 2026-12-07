@@ -11,16 +11,16 @@
     <!-- Leaflet CSS & JS for Interactive Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-
+ 
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
+ 
     <!-- Phosphor Icons for crisp UI iconography -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-
+ 
     <!-- MQTT.js for Serverless, Zero-Database Real-Time Geographic Proximity Mesh -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-
+ 
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -28,7 +28,7 @@
             user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
-
+ 
         /* Full screen map container */
         #map {
             height: 100vh;
@@ -36,13 +36,13 @@
             z-index: 1;
             background: #e5e7eb;
         }
-
+ 
         /* Custom Leaflet Marker Overrides */
         .custom-div-icon {
             background: transparent;
             border: none;
         }
-
+ 
         /* Radar Pulse Animation for Current User */
         @keyframes radarPulse {
             0% {
@@ -58,11 +58,11 @@
                 box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
             }
         }
-
+ 
         .user-pulse {
             animation: radarPulse 2.2s infinite;
         }
-
+ 
         /* Smooth Scrollbar for Chat & Lists */
         .custom-scrollbar::-webkit-scrollbar {
             width: 5px;
@@ -77,7 +77,7 @@
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: rgba(156, 163, 175, 0.7);
         }
-
+ 
         /* Typing indicator dots */
         @keyframes bounceDot {
             0%, 80%, 100% { transform: scale(0); }
@@ -88,7 +88,7 @@
         }
         .typing-dot:nth-child(1) { animation-delay: -0.32s; }
         .typing-dot:nth-child(2) { animation-delay: -0.16s; }
-
+ 
         /* Hide Leaflet attribution watermark clutter slightly while keeping it accessible */
         .leaflet-control-attribution {
             font-size: 10px !important;
@@ -96,7 +96,7 @@
             backdrop-filter: blur(4px);
             border-top-left-radius: 8px;
         }
-
+ 
         /* Mirror local camera preview */
         #local-video {
             transform: scaleX(-1);
@@ -104,13 +104,13 @@
     </style>
 </head>
 <body class="bg-slate-900 text-slate-800 antialiased relative">
-
+ 
     <!-- FULL-SCREEN INTERACTIVE MAP -->
     <div id="map"></div>
-
+ 
     <!-- TOAST NOTIFICATION BANNER (Replaces alert) -->
     <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
-
+ 
     <!-- TOP FLOATING HEADER BAR -->
     <header id="app-header" class="hidden fixed top-4 left-4 right-4 z-[500] flex items-center justify-between pointer-events-none gap-2">
         <!-- Brand & Live Mesh/GPS Pill -->
@@ -129,13 +129,13 @@
                 <p id="header-gps-coords" class="text-[11px] text-slate-500 font-medium truncate">Waiting for real GPS lock...</p>
             </div>
         </div>
-
+ 
         <!-- Right Controls: Map Layer Switcher + Current User Quick Profile Badge -->
         <div class="pointer-events-auto flex items-center gap-2 shrink-0">
             <button onclick="toggleMapTileLayer()" id="btn-map-layer" title="Switch Street / Satellite Map" class="bg-white/95 hover:bg-white backdrop-blur-md shadow-lg border border-white/60 rounded-2xl p-2.5 text-slate-700 flex items-center justify-center transition transform active:scale-95">
                 <i id="icon-map-layer" class="ph-bold ph-globe-hemisphere-east text-lg text-indigo-600"></i>
             </button>
-
+ 
             <button onclick="openSetupModal(true)" title="Edit Your Ephemeral Profile" class="bg-white/95 hover:bg-white backdrop-blur-md shadow-lg border border-white/60 rounded-2xl p-2 pr-3 flex items-center gap-2 transition transform active:scale-95">
                 <div id="header-user-avatar" class="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center text-xl shadow-inner">
                     😎
@@ -148,7 +148,7 @@
             </button>
         </div>
     </header>
-
+ 
     <!-- REAL GPS PERMISSION / SIGNAL BANNER (Shown if GPS is denied or blocked by file:// URI) -->
     <div id="gps-error-overlay" class="hidden fixed inset-0 z-[950] bg-slate-900/75 backdrop-blur-md flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-100 p-6 text-center space-y-4">
@@ -171,11 +171,24 @@
             </button>
         </div>
     </div>
-
+ 
     <div class="fixed bottom-1 left-0 right-0 z-[450] text-center pointer-events-none">
         <span class="inline-block px-3 py-1 rounded-full bg-white/85 text-[9px] font-semibold text-slate-500 shadow-sm">Overall Created by Rwein Soft Tech • by Hridoy</span>
     </div>
-
+ 
+    <!-- AREA SEARCH RESULT BANNER (shown on the map after a location filter is applied) -->
+    <div id="area-result-banner" class="hidden fixed top-24 left-4 right-4 z-[490] flex justify-center pointer-events-none">
+        <div class="pointer-events-auto max-w-md w-full bg-white/95 backdrop-blur-md shadow-lg border border-white/60 rounded-2xl px-3.5 py-2.5 flex items-center gap-3">
+            <div id="area-result-icon" class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0"><i class="ph-bold ph-map-pin-area text-lg"></i></div>
+            <div class="min-w-0 flex-1">
+                <p id="area-result-title" class="text-xs font-bold text-slate-900 truncate">Area</p>
+                <p id="area-result-text" class="text-[11px] text-slate-500 leading-snug">30 km map area</p>
+            </div>
+            <button onclick="toggleNearbyDrawer(true)" class="shrink-0 text-[11px] font-bold text-blue-700 hover:underline">List</button>
+            <button onclick="clearAreaFilter()" title="Clear area filter" class="shrink-0 w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"><i class="ph-bold ph-x text-xs"></i></button>
+        </div>
+    </div>
+ 
     <!-- FLOATING BOTTOM CONTROLS -->
     <div id="bottom-controls" class="hidden fixed bottom-6 left-4 right-4 z-[500] flex items-center justify-between gap-2.5 pointer-events-none">
         <!-- Left: Share Live Radar Link (Invite another real phone/tab) -->
@@ -183,21 +196,26 @@
             <i class="ph-bold ph-share-network text-lg text-indigo-600"></i>
             <span>Share Radar</span>
         </button>
-
+ 
         <!-- Right: Nearby Real Users Drawer & Recenter GPS -->
         <div class="pointer-events-auto flex items-center gap-2 ml-auto">
+            <button onclick="openAreaFilter()" title="Search another area on the map" class="bg-white/95 hover:bg-white text-slate-800 shadow-lg border border-white/60 px-3.5 py-3 rounded-2xl flex items-center gap-2 text-xs sm:text-sm font-semibold transition transform active:scale-95">
+                <i class="ph-bold ph-map-pin-area text-lg text-blue-600"></i>
+                <span>Area</span>
+            </button>
+ 
             <button onclick="toggleNearbyDrawer()" class="bg-slate-900 hover:bg-slate-800 text-white shadow-lg shadow-slate-900/20 px-4 py-3 rounded-2xl flex items-center gap-2 text-xs sm:text-sm font-semibold transition transform active:scale-95">
                 <i class="ph-bold ph-users-three text-lg text-emerald-400"></i>
                 <span>People</span>
                 <span id="nearby-count-badge" class="bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
             </button>
-
+ 
             <button onclick="recenterOnUser(true)" title="Center on My Real GPS" class="bg-white/95 hover:bg-white text-slate-800 shadow-lg border border-white/60 p-3 rounded-2xl flex items-center justify-center transition transform active:scale-95">
                 <i class="ph-bold ph-crosshair text-xl text-blue-600"></i>
             </button>
         </div>
     </div>
-
+ 
     <!-- INITIAL / EDIT PROFILE SETUP MODAL (Persistent Local Profile) -->
     <div id="setup-modal" class="fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-300">
         <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all">
@@ -212,7 +230,7 @@
                 <h2 class="text-xl font-bold tracking-tight">GeoChat Live Radar</h2>
                 <p class="text-blue-100 text-xs sm:text-sm mt-1">100% Real GPS • Saved Locally • P2P Audio & Video.</p>
             </div>
-
+ 
             <!-- Form Content -->
             <form id="setup-form" onsubmit="handleProfileSubmit(event)" class="p-6 space-y-5 max-h-[68vh] overflow-y-auto">
                 <!-- Avatar Picker -->
@@ -222,14 +240,14 @@
                         <!-- Populated via JS -->
                     </div>
                 </div>
-
+ 
                 <!-- Display Name -->
                 <div>
                     <label for="input-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Display Name</label>
                     <input type="text" id="input-name" required maxlength="20" placeholder="e.g. Hridoy, Alex..." 
                         class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-sm font-medium text-slate-800 transition">
                 </div>
-
+ 
                 <!-- Public location profile: cascading dropdowns -->
                 <div class="space-y-3">
                     <div>
@@ -258,14 +276,14 @@
                         <input id="custom-city" placeholder="Other city" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
                     </div>
                 </div>
-
+ 
                 <!-- Status Message -->
                 <div>
                     <label for="input-status" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Live Status (Optional)</label>
                     <input type="text" id="input-status" maxlength="45" placeholder="e.g. Available to chat nearby 👋" 
                         class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none text-sm text-slate-700 transition">
                 </div>
-
+ 
                 <!-- Real GPS & Local Storage Info Box -->
                 <div class="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-200/80 flex items-start gap-2.5">
                     <i class="ph-fill ph-hard-drives text-emerald-600 text-lg shrink-0 mt-0.5"></i>
@@ -273,7 +291,7 @@
                         <strong>Profile visibility:</strong> Your name and selected area are shared with nearby online GeoChat users. Other users receive an approximate map position (about 1 km), not your exact GPS point. Only share details you are comfortable showing.
                     </p>
                 </div>
-
+ 
                 <!-- Submit Button -->
                 <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition transform active:scale-[0.98]">
                     <span>Save & Go Live on Real GPS</span>
@@ -282,7 +300,7 @@
             </form>
         </div>
     </div>
-
+ 
     <!-- NEARBY RADAR DRAWER (Slide-over list of online & offline users) -->
     <div id="nearby-drawer" class="fixed inset-y-0 right-0 z-[800] w-full max-w-sm bg-white/95 backdrop-blur-xl shadow-2xl border-l border-slate-200/80 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
         <div class="p-5 border-b border-slate-100 flex items-center justify-between">
@@ -297,20 +315,27 @@
                 <i class="ph-bold ph-x text-lg"></i>
             </button>
         </div>
-
-        <div class="mx-4 mt-3 p-3 rounded-2xl bg-blue-50 border border-blue-100 space-y-2">
+ 
+        <div id="area-filter-panel" class="mx-4 mt-3 p-3 rounded-2xl bg-blue-50 border border-blue-100 space-y-2">
             <div class="flex items-center justify-between">
-                <div class="text-xs font-bold text-slate-800">Find people in your area</div>
+                <div class="text-xs font-bold text-slate-800">Find people in an area</div>
                 <span class="text-[10px] font-bold text-blue-700 bg-white px-2 py-1 rounded-full">MAP VIEW: 30 KM</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
-                <select id="find-country" class="min-w-0 w-full px-2 py-2 rounded-lg bg-white border border-blue-100 text-xs"><option value="">Any country</option></select>
-                <select id="find-division" class="min-w-0 w-full px-2 py-2 rounded-lg bg-white border border-blue-100 text-xs"><option value="">Any division</option></select>
-                <select id="find-district" class="min-w-0 w-full px-2 py-2 rounded-lg bg-white border border-blue-100 text-xs"><option value="">Any district</option></select>
-                <select id="find-city" class="min-w-0 w-full px-2 py-2 rounded-lg bg-white border border-blue-100 text-xs"><option value="">Any city</option></select>
+                <input id="find-country" list="dl-country" autocomplete="off" placeholder="Country" onchange="onFindFilterChange('country')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                <input id="find-division" list="dl-division" autocomplete="off" placeholder="Division / State" onchange="onFindFilterChange('division')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                <input id="find-district" list="dl-district" autocomplete="off" placeholder="District" onchange="onFindFilterChange('district')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
+                <input id="find-city" list="dl-city" autocomplete="off" placeholder="City" onchange="onFindFilterChange('city')" onkeydown="if(event.key==='Enter')findNearbyPeople()" class="min-w-0 w-full px-2.5 py-2 rounded-lg bg-white border border-blue-100 text-xs outline-none focus:border-blue-500">
             </div>
-            <button onclick="findNearbyPeople()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm">Find Out</button>
-            <p id="find-results-summary" class="text-[11px] text-slate-600">Select a country and available area, then tap Find Out. The map shows a 30 km radius; users are optional.</p>
+            <datalist id="dl-country"></datalist>
+            <datalist id="dl-division"></datalist>
+            <datalist id="dl-district"></datalist>
+            <datalist id="dl-city"></datalist>
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="findNearbyPeople()" class="col-span-2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition active:scale-95">Show on map</button>
+                <button onclick="clearAreaFilter()" class="py-2.5 rounded-xl bg-white border border-blue-100 text-slate-600 text-xs font-bold transition active:scale-95">Clear</button>
+            </div>
+            <p id="find-results-summary" class="text-[11px] text-slate-600">Pick from the suggestions or type any place. Only the country is required. The map shows a 30 km area, and people appear on it only if someone is there.</p>
         </div>
         <div class="px-4 pt-3">
             <input id="nearby-search" type="search" oninput="renderNearbyList()" placeholder="Find by name, country, division, district or city..." class="w-full px-3 py-3 rounded-xl bg-slate-100 border border-slate-200 text-sm outline-none focus:border-blue-500">
@@ -318,7 +343,7 @@
         <div id="nearby-users-list" class="flex-1 overflow-y-auto p-4 space-y-2.5 custom-scrollbar">
             <!-- Dynamically populated user cards -->
         </div>
-
+ 
         <div class="p-4 bg-slate-50 border-t border-slate-100">
             <button onclick="shareLiveRadarLink()" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
                 <i class="ph-bold ph-share-network text-base"></i>
@@ -326,7 +351,7 @@
             </button>
         </div>
     </div>
-
+ 
     <!-- DIRECT MESSAGING & CALLING DRAWER/MODAL -->
     <div id="chat-drawer" class="fixed inset-x-0 bottom-0 sm:inset-x-auto sm:right-6 sm:bottom-6 z-[900] w-full sm:w-[410px] h-[84vh] sm:h-[580px] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/90 transform translate-y-full sm:translate-y-[120%] transition-transform duration-300 ease-out flex flex-col overflow-hidden">
         
@@ -349,7 +374,7 @@
                     <p id="chat-peer-status" class="text-xs text-slate-300 truncate mt-0.5">-- away • Live on GPS</p>
                 </div>
             </div>
-
+ 
             <!-- Action Buttons: Audio Call, Video Call, Map Pin, Close -->
             <div class="flex items-center gap-1.5 shrink-0">
                 <button id="btn-audio-call" onclick="initiateWebRTCCall('audio')" title="Start Audio Call" class="w-9 h-9 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-white border border-emerald-400/30 flex items-center justify-center transition transform active:scale-95">
@@ -366,7 +391,7 @@
                 </button>
             </div>
         </div>
-
+ 
         <!-- Local Storage & P2P Notice -->
         <div class="bg-blue-50/90 border-b border-blue-100 px-4 py-2 flex items-center justify-between text-[11px] text-blue-700 shrink-0">
             <span class="flex items-center gap-1.5 font-medium">
@@ -375,12 +400,12 @@
             </span>
             <button onclick="shareMyLocationPinInChat()" class="font-bold underline hover:text-blue-900">Send GPS Pin</button>
         </div>
-
+ 
         <!-- Chat Messages Container -->
         <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/70 custom-scrollbar">
             <!-- Real messages & call logs injected dynamically -->
         </div>
-
+ 
         <!-- Real-Time Peer Typing Indicator -->
         <div id="typing-indicator" class="hidden px-4 py-2 bg-slate-50/70 text-xs text-slate-500 flex items-center gap-2 shrink-0">
             <span id="typing-peer-name" class="font-semibold">Peer</span> is typing
@@ -390,14 +415,14 @@
                 <span class="w-1.5 h-1.5 bg-slate-400 rounded-full typing-dot"></span>
             </div>
         </div>
-
+ 
         <!-- Quick Icebreakers -->
         <div class="px-3 py-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
             <button type="button" onclick="sendQuickReply('👋 Hey! Saw you nearby on GeoChat!')" class="shrink-0 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-full transition">👋 Hey neighbor!</button>
             <button type="button" onclick="sendQuickReply('📍 Where around here are you?')" class="shrink-0 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-full transition">📍 Where are you?</button>
             <button type="button" onclick="sendQuickReply('📞 Free for a quick call?')" class="shrink-0 text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 px-2.5 py-1 rounded-full transition">📞 Quick call?</button>
         </div>
-
+ 
         <!-- Message Input Form -->
         <form onsubmit="handleSendMessage(event)" class="p-3 bg-white border-t border-slate-200/80 flex items-center gap-2 shrink-0">
             <input type="text" id="chat-input" oninput="handleChatInputTyping()" autocomplete="off" placeholder="Send a real message..." 
@@ -407,16 +432,16 @@
             </button>
         </form>
     </div>
-
+ 
     <!-- WEBRTC AUDIO & VIDEO CALL OVERLAY MODAL -->
     <div id="call-modal" class="hidden fixed inset-0 z-[1200] bg-slate-950/95 backdrop-blur-xl flex flex-col justify-between p-6 text-white transition-all">
         <!-- Remote Video Stream (Full background in video mode) -->
         <video id="remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover z-0"></video>
         <audio id="remote-audio" autoplay playsinline class="hidden"></audio>
-
+ 
         <!-- Dark gradient vignette over video for crisp legibility -->
         <div id="call-video-vignette" class="hidden absolute inset-0 bg-gradient-to-b from-slate-950/70 via-transparent to-slate-950/85 z-10 pointer-events-none"></div>
-
+ 
         <!-- Top Call Status Bar -->
         <div class="relative z-20 flex items-center justify-between">
             <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold">
@@ -427,7 +452,7 @@
                 00:00
             </div>
         </div>
-
+ 
         <!-- Center Caller Identity / Audio Mode Avatar -->
         <div id="call-center-stage" class="relative z-20 flex flex-col items-center justify-center text-center my-auto space-y-4">
             <div class="relative">
@@ -442,12 +467,12 @@
                 <p id="call-status-text" class="text-sm text-slate-300 mt-1 font-medium">Calling...</p>
             </div>
         </div>
-
+ 
         <!-- Picture-in-Picture Local Video Preview -->
         <div id="local-video-wrapper" class="hidden fixed top-20 right-5 z-30 w-28 sm:w-36 h-40 sm:h-48 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/25 bg-slate-900">
             <video id="local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
         </div>
-
+ 
         <!-- Bottom Call Controls -->
         <div class="relative z-20 flex flex-col items-center gap-4 pb-4">
             <!-- Incoming Call Controls (Accept / Decline) -->
@@ -458,7 +483,7 @@
                     </div>
                     <span class="text-xs font-semibold text-slate-300">Decline</span>
                 </button>
-
+ 
                 <button onclick="acceptIncomingCall()" class="flex flex-col items-center gap-2 group">
                     <div class="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 animate-bounce transition transform group-active:scale-90">
                         <i id="accept-call-icon" class="ph-fill ph-phone text-2xl"></i>
@@ -466,24 +491,24 @@
                     <span class="text-xs font-semibold text-emerald-300">Accept</span>
                 </button>
             </div>
-
+ 
             <!-- Active / Outgoing Call Controls (Mute, Camera Toggle, End Call) -->
             <div id="active-call-controls" class="flex items-center justify-center gap-5 bg-white/10 backdrop-blur-xl border border-white/15 px-6 py-3.5 rounded-3xl shadow-2xl">
                 <button id="btn-toggle-mic" onclick="toggleCallMic()" title="Mute / Unmute" class="w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90">
                     <i id="icon-call-mic" class="ph-fill ph-microphone text-xl"></i>
                 </button>
-
+ 
                 <button id="btn-toggle-cam" onclick="toggleCallCamera()" title="Camera On / Off" class="hidden w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-90">
                     <i id="icon-call-cam" class="ph-fill ph-video-camera text-xl"></i>
                 </button>
-
+ 
                 <button onclick="endCurrentCall(true)" title="End Call" class="w-14 h-12 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-600/30 transition active:scale-90">
                     <i class="ph-fill ph-phone-disconnect text-2xl"></i>
                 </button>
             </div>
         </div>
     </div>
-
+ 
     <script>
         /**
          * GeoChat Live — Real GPS, Local Persistence, Online/Offline Presence & WebRTC Calls
@@ -492,7 +517,7 @@
          * - Tracks real-time Online / Offline state on the map and Nearby/People drawer.
          * - Supports real Peer-to-Peer WebRTC Audio & Video Calls signaled over MQTT + BroadcastChannel.
          */
-
+ 
         // --- 1. LOCAL STORAGE KEYS & APPLICATION STATE ---
         const STORAGE_KEYS = {
             USER: 'geochat_saved_user_v1',
@@ -500,7 +525,7 @@
             MESSAGES: 'geochat_saved_messages_v1',
             UNREAD: 'geochat_saved_unread_v1'
         };
-
+ 
         const AVATAR_OPTIONS = ['😎', '🦊', '🚀', '🎧', '🐼', '⚡', '🌿', '🎨', '🐱', '🧭', '☕', '🦄'];
         const PEER_COLORS = [
             'from-blue-500 to-indigo-600',
@@ -510,7 +535,7 @@
             'from-rose-500 to-red-600',
             'from-cyan-500 to-sky-600'
         ];
-
+ 
         const ICE_SERVERS = {
             iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' },
@@ -518,11 +543,11 @@
                 { urls: 'stun:stun2.l.google.com:19302' }
             ]
         };
-
+ 
         function generatePermanentUserId() {
             return 'usr_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
         }
-
+ 
         const state = {
             initialized: false,
             hasRealGPS: false,
@@ -546,7 +571,7 @@
             unreadCounts: {},     // { [peerId]: number }
             subscribedTopics: new Set()
         };
-
+ 
         // WebRTC Call State
         const callState = {
             active: false,
@@ -564,7 +589,7 @@
             timerInterval: null,
             ringTimeout: null
         };
-
+ 
         // Leaflet Map & Layer References
         let map = null;
         let streetTileLayer = null;
@@ -575,7 +600,7 @@
         let activeMapCenter = null;
         let peerMarkers = {};
         let gpsWatchId = null;
-
+ 
         // Real-Time Serverless Mesh References
         let mqttClient = null;
         let broadcastChannel = null;
@@ -583,7 +608,7 @@
         let offlineCheckInterval = null;
         let lastTypingSentAt = 0;
         let peerTypingTimeout = null;
-
+ 
         // --- 2. LOCAL STORAGE PERSISTENCE HELPERS ---
         function saveUserToStorage() {
             try {
@@ -592,7 +617,7 @@
                 console.warn('Could not save user profile to localStorage:', e);
             }
         }
-
+ 
         function savePeersToStorage() {
             try {
                 localStorage.setItem(STORAGE_KEYS.PEERS, JSON.stringify(state.peers));
@@ -600,7 +625,7 @@
                 console.warn('Could not save peers to localStorage:', e);
             }
         }
-
+ 
         function saveMessagesToStorage() {
             try {
                 localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(state.messages));
@@ -609,7 +634,7 @@
                 console.warn('Could not save messages to localStorage:', e);
             }
         }
-
+ 
         function loadPersistedData() {
             try {
                 const rawPeers = localStorage.getItem(STORAGE_KEYS.PEERS);
@@ -621,17 +646,17 @@
                     });
                     state.peers = parsedPeers;
                 }
-
+ 
                 const rawMessages = localStorage.getItem(STORAGE_KEYS.MESSAGES);
                 if (rawMessages) {
                     state.messages = JSON.parse(rawMessages);
                 }
-
+ 
                 const rawUnread = localStorage.getItem(STORAGE_KEYS.UNREAD);
                 if (rawUnread) {
                     state.unreadCounts = JSON.parse(rawUnread);
                 }
-
+ 
                 const rawUser = localStorage.getItem(STORAGE_KEYS.USER);
                 if (rawUser) {
                     const savedUser = JSON.parse(rawUser);
@@ -649,14 +674,14 @@
             }
             return false;
         }
-
+ 
         // --- 3. INITIALIZATION & PROFILE SETUP ---
         window.onload = function() {
             initMap();
             const hasSavedProfile = loadPersistedData();
             renderAvatarPicker();
             populateFindFilters();
-
+ 
             if (hasSavedProfile && state.currentUser.country && state.currentUser.division && state.currentUser.district && state.currentUser.city) {
                 // Restore complete profiles automatically
                 activateLoggedInSession(true);
@@ -667,39 +692,39 @@
                 openSetupModal(false);
             }
         };
-
+ 
         function activateLoggedInSession(isRestored = false) {
             document.getElementById('header-user-avatar').textContent = state.currentUser.avatar;
             document.getElementById('header-user-name').textContent = state.currentUser.name;
             document.getElementById('header-user-status').textContent = state.currentUser.status;
-
+ 
             closeSetupModal();
             document.getElementById('app-header').classList.remove('hidden');
             document.getElementById('bottom-controls').classList.remove('hidden');
-
+ 
             // Render previously saved offline peers on the map & list right away
             Object.values(state.peers).forEach(peer => {
                 renderPeerMarker(peer);
             });
             renderNearbyList();
-
+ 
             // If user had a last known GPS position, center map there initially while waiting for fresh GPS fix
             if (state.currentUser.lat !== null && state.currentUser.lng !== null) {
                 updateCurrentUserMarker();
                 map.setView([state.currentUser.lat, state.currentUser.lng], 15);
             }
-
+ 
             if (!state.initialized) {
                 state.initialized = true;
                 initServerlessMesh();
                 startRealGPSTracking();
             }
-
+ 
             if (isRestored) {
                 showToast(`Welcome back, ${state.currentUser.name}! Profile & chats restored.`, 'success');
             }
         }
-
+ 
         function renderAvatarPicker() {
             const grid = document.getElementById('avatar-grid');
             grid.innerHTML = AVATAR_OPTIONS.map(emoji => `
@@ -710,7 +735,7 @@
                 </button>
             `).join('');
         }
-
+ 
         function selectAvatar(emoji) {
             state.currentUser.avatar = emoji;
             document.querySelectorAll('.avatar-choice').forEach(btn => {
@@ -718,7 +743,7 @@
                 btn.className = `avatar-choice h-11 rounded-xl text-xl flex items-center justify-center border-2 transition transform active:scale-90 ${isSelected ? 'border-blue-600 bg-blue-50 shadow-sm scale-105' : 'border-slate-100 bg-slate-50 hover:bg-slate-100'}`;
             });
         }
-
+ 
         function openSetupModal(isEditing = false) {
             const modal = document.getElementById('setup-modal');
             const closeBtn = document.getElementById('close-setup-btn');
@@ -729,17 +754,17 @@
                 document.getElementById('input-name').value = state.currentUser.name;
                 document.getElementById('input-status').value = state.currentUser.status;
                 setProfileLocationValues(state.currentUser);
-
+ 
             } else {
                 setProfileLocationValues(state.currentUser);
             }
             modal.classList.remove('hidden');
         }
-
+ 
         function closeSetupModal() {
             document.getElementById('setup-modal').classList.add('hidden');
         }
-
+ 
         function handleProfileSubmit(e) {
             e.preventDefault();
             const nameInput = document.getElementById('input-name').value.trim();
@@ -748,18 +773,18 @@
             const division = document.getElementById('input-division').value === '__other__' ? document.getElementById('custom-division').value.trim() : document.getElementById('input-division').value.trim();
             const district = document.getElementById('input-district').value === '__other__' ? document.getElementById('custom-district').value.trim() : document.getElementById('input-district').value.trim();
             const city = document.getElementById('input-city').value === '__other__' ? document.getElementById('custom-city').value.trim() : document.getElementById('input-city').value.trim();
-
+ 
             if (!nameInput || !country || !division || !district || !city) {
                 showToast('Please complete your name and all location fields.', 'error');
                 return;
             }
-
+ 
             Object.assign(state.currentUser, {
                 name: nameInput, status: statusInput || 'Live on GeoChat 📍',
                 country, division, district, city
             });
             saveUserToStorage();
-
+ 
             if (!state.initialized) {
                 activateLoggedInSession(false);
             } else {
@@ -772,27 +797,27 @@
                 showToast('Profile saved & updated on live GPS radar', 'success');
             }
         }
-
+ 
         // --- 4. KEYLESS OPENSTREETMAP & SATELLITE TILE ENGINE ---
         function initMap() {
             map = L.map('map', {
                 zoomControl: true,
                 attributionControl: true
             }).setView([20.0, 0.0], 2);
-
+ 
             streetTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             });
-
+ 
             satelliteTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 19,
                 attribution: 'Tiles &copy; Esri'
             });
-
+ 
             streetTileLayer.addTo(map);
         }
-
+ 
         function toggleMapTileLayer() {
             const icon = document.getElementById('icon-map-layer');
             if (state.tileLayerMode === 'street') {
@@ -809,43 +834,43 @@
                 showToast('Switched to Street Map View', 'info');
             }
         }
-
+ 
         // --- 5. 100% REAL DEVICE GPS TRACKING ---
         function startRealGPSTracking() {
             if (!('geolocation' in navigator)) {
                 showGPSError('Your browser does not support Geolocation.');
                 return;
             }
-
+ 
             showToast('Acquiring real satellite GPS fix...', 'info');
-
+ 
             if (gpsWatchId !== null) {
                 navigator.geolocation.clearWatch(gpsWatchId);
             }
-
+ 
             gpsWatchId = navigator.geolocation.watchPosition(
                 (position) => {
                     const { latitude, longitude, accuracy } = position.coords;
                     const isFirstLock = !state.hasRealGPS;
                     state.hasRealGPS = true;
-
+ 
                     document.getElementById('gps-error-overlay').classList.add('hidden');
-
+ 
                     state.currentUser.lat = latitude;
                     state.currentUser.lng = longitude;
                     state.currentUser.accuracy = Math.round(accuracy || 20);
                     saveUserToStorage();
-
+ 
                     const latDir = latitude >= 0 ? 'N' : 'S';
                     const lngDir = longitude >= 0 ? 'E' : 'W';
                     document.getElementById('header-gps-coords').textContent = 
                         `${Math.abs(latitude).toFixed(5)}° ${latDir}, ${Math.abs(longitude).toFixed(5)}° ${lngDir} (±${state.currentUser.accuracy}m)`;
-
+ 
                     updateCurrentUserMarker();
                     updateGeographicSubscriptions(latitude, longitude);
                     recalculateAllPeerDistances();
                     broadcastPresenceHeartbeat();
-
+ 
                     if (isFirstLock) {
                         map.flyTo([latitude, longitude], 16, { duration: 1.2 });
                         showToast(`Real GPS locked (±${state.currentUser.accuracy}m accuracy)`, 'success');
@@ -870,21 +895,21 @@
                 }
             );
         }
-
+ 
         function showGPSError(message) {
             document.getElementById('gps-error-message').textContent = message;
             document.getElementById('gps-error-overlay').classList.remove('hidden');
         }
-
+ 
         function retryRealGPS() {
             document.getElementById('gps-error-overlay').classList.add('hidden');
             startRealGPSTracking();
         }
-
+ 
         function updateCurrentUserMarker() {
             const { lat, lng, avatar, name, accuracy } = state.currentUser;
             if (lat === null || lng === null) return;
-
+ 
             const html = `
                 <div class="relative flex flex-col items-center cursor-pointer" style="width: 72px; height: 78px;">
                     <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-xl user-pulse flex items-center justify-center">
@@ -897,14 +922,14 @@
                     </span>
                 </div>
             `;
-
+ 
             const icon = L.divIcon({
                 html,
                 className: 'custom-div-icon',
                 iconSize: [72, 78],
                 iconAnchor: [36, 36]
             });
-
+ 
             if (currentUserMarker) {
                 currentUserMarker.setLatLng([lat, lng]);
                 currentUserMarker.setIcon(icon);
@@ -912,7 +937,7 @@
                 currentUserMarker = L.marker([lat, lng], { icon, zIndexOffset: 1000 }).addTo(map);
                 currentUserMarker.on('click', () => openSetupModal(true));
             }
-
+ 
             const radiusMeters = Math.max(accuracy || 20, 15);
             if (accuracyCircle) {
                 accuracyCircle.setLatLng([lat, lng]);
@@ -929,7 +954,7 @@
                 }).addTo(map);
             }
         }
-
+ 
         function recenterOnUser(animated = true) {
             if (!map || state.currentUser.lat === null) {
                 showToast('Waiting for real GPS coordinates...', 'info');
@@ -942,24 +967,24 @@
                 map.setView([lat, lng], 16);
             }
         }
-
+ 
         // --- 6. SERVERLESS PROXIMITY MESH + REAL-TIME ONLINE/OFFLINE PRESENCE ---
         function initServerlessMesh() {
             const myId = state.currentUser.id;
-
+ 
             if ('BroadcastChannel' in window) {
                 broadcastChannel = new BroadcastChannel('geochat_live_mesh_v1');
                 broadcastChannel.onmessage = (event) => {
                     handleIncomingMeshPacket(event.data);
                 };
             }
-
+ 
             try {
                 // Configure MQTT Last Will and Testament (LWT) so if browser crashes/closes abruptly, broker broadcasts 'bye'
                 const willTopic = state.currentUser.lat !== null
                     ? `geochat/live/v1/grid/${getGridCell(state.currentUser.lat, state.currentUser.lng).latIdx}_${getGridCell(state.currentUser.lat, state.currentUser.lng).lngIdx}`
                     : `geochat/live/v1/grid/0_0`;
-
+ 
                 mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
                     clientId: 'geochat_' + myId + '_' + Math.random().toString(36).slice(2, 6),
                     clean: true,
@@ -973,7 +998,7 @@
                         retain: false
                     }
                 });
-
+ 
                 mqttClient.on('connect', () => {
                     setMeshStatus('LIVE MESH', 'emerald');
                     mqttClient.subscribe(`geochat/live/v1/dm/${myId}`);
@@ -982,15 +1007,15 @@
                         broadcastPresenceHeartbeat();
                     }
                 });
-
+ 
                 mqttClient.on('reconnect', () => {
                     setMeshStatus('RECONNECTING', 'amber');
                 });
-
+ 
                 mqttClient.on('offline', () => {
                     setMeshStatus('OFFLINE', 'rose');
                 });
-
+ 
                 mqttClient.on('message', (topic, payloadBuffer) => {
                     try {
                         const packet = JSON.parse(payloadBuffer.toString());
@@ -1003,19 +1028,19 @@
                 console.warn('MQTT WebSocket connection issue:', err);
                 setMeshStatus('LOCAL TAB MODE', 'amber');
             }
-
+ 
             // Broadcast live GPS heartbeat every 3.5s while visible/active
             heartbeatInterval = setInterval(() => {
                 if (document.visibilityState === 'visible') {
                     broadcastPresenceHeartbeat();
                 }
             }, 3500);
-
+ 
             // Check every 3s for peers whose heartbeats timed out (>14s) and mark them Offline
             offlineCheckInterval = setInterval(() => {
                 checkAndMarkOfflinePeers();
             }, 3000);
-
+ 
             // Immediately broadcast offline signal when user leaves/closes/hides the site
             const sendImmediateOfflineSignal = () => {
                 if (state.currentUser.lat !== null) {
@@ -1029,7 +1054,7 @@
                     });
                 }
             };
-
+ 
             window.addEventListener('pagehide', sendImmediateOfflineSignal);
             window.addEventListener('beforeunload', sendImmediateOfflineSignal);
             document.addEventListener('visibilitychange', () => {
@@ -1040,12 +1065,12 @@
                 }
             });
         }
-
+ 
         function setMeshStatus(label, color) {
             const badge = document.getElementById('mesh-status-badge');
             const dot = document.getElementById('mesh-status-dot');
             const text = document.getElementById('mesh-status-text');
-
+ 
             text.textContent = label;
             if (color === 'emerald') {
                 badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
@@ -1058,34 +1083,43 @@
                 dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping';
             }
         }
-
+ 
         function getGridCell(lat, lng) {
             return {
                 latIdx: Math.floor(lat * 10),
                 lngIdx: Math.floor(lng * 10)
             };
         }
-
-        function updateGeographicSubscriptions(lat, lng) {
-            if (!mqttClient || !mqttClient.connected) return;
-            const { latIdx, lngIdx } = getGridCell(lat, lng);
-
-            const desiredTopics = new Set();
-            // Subscribe to a wider grid so users roughly 30 km away can be discovered.
-            // Each grid cell is 0.1 degree; the final list is still filtered by GPS distance.
-            for (let dLat = -3; dLat <= 3; dLat++) {
-                for (let dLng = -3; dLng <= 3; dLng++) {
-                    desiredTopics.add(`geochat/live/v1/grid/${latIdx + dLat}_${lngIdx + dLng}`);
+ 
+        // Adds every 0.1° grid topic that overlaps a circle of radiusKm around a point.
+        function addGridTopicsAround(topicSet, lat, lng, radiusKm) {
+            const dLat = radiusKm / 111;
+            const dLng = radiusKm / (111 * Math.max(Math.cos(lat * Math.PI / 180), 0.2));
+            const latMin = Math.floor((lat - dLat) * 10), latMax = Math.floor((lat + dLat) * 10);
+            const lngMin = Math.floor((lng - dLng) * 10), lngMax = Math.floor((lng + dLng) * 10);
+            for (let a = latMin; a <= latMax; a++) {
+                for (let b = lngMin; b <= lngMax; b++) {
+                    topicSet.add(`geochat/live/v1/grid/${a}_${b}`);
                 }
             }
-
+        }
+ 
+        function updateGeographicSubscriptions(lat = state.currentUser.lat, lng = state.currentUser.lng) {
+            if (!mqttClient || !mqttClient.connected) return;
+ 
+            const desiredTopics = new Set();
+            // Around my own position (so people ~30 km away can be discovered)...
+            if (lat !== null && lng !== null) addGridTopicsAround(desiredTopics, lat, lng, 31);
+            // ...and around any area picked in the location filter, even if it is far from me.
+            if (activeMapCenter) addGridTopicsAround(desiredTopics, activeMapCenter.lat, activeMapCenter.lng, 31);
+ 
             state.subscribedTopics.forEach(topic => {
                 if (!desiredTopics.has(topic)) {
                     mqttClient.unsubscribe(topic);
                     state.subscribedTopics.delete(topic);
                 }
             });
-
+ 
             desiredTopics.forEach(topic => {
                 if (!state.subscribedTopics.has(topic)) {
                     mqttClient.subscribe(topic);
@@ -1093,7 +1127,7 @@
                 }
             });
         }
-
+ 
         function publishToAreaGrid(packet) {
             if (broadcastChannel) {
                 broadcastChannel.postMessage(packet);
@@ -1104,7 +1138,7 @@
                 mqttClient.publish(homeTopic, JSON.stringify(packet), { qos: 0, retain: false });
             }
         }
-
+ 
         function publishDirectPacket(recipientId, packet) {
             if (broadcastChannel) {
                 broadcastChannel.postMessage(packet);
@@ -1113,11 +1147,11 @@
                 mqttClient.publish(`geochat/live/v1/dm/${recipientId}`, JSON.stringify(packet), { qos: 0, retain: false });
             }
         }
-
+ 
         function broadcastPresenceHeartbeat() {
             const { id, name, avatar, status, lat, lng, accuracy, country, division, district, city } = state.currentUser;
             if (!state.initialized || lat === null || lng === null) return;
-
+ 
             const packet = {
                 type: 'presence',
                 id,
@@ -1133,19 +1167,19 @@
             };
             publishToAreaGrid(packet);
         }
-
+ 
         function handleIncomingMeshPacket(packet) {
             if (!packet || !packet.id || packet.id === state.currentUser.id) return;
-
+ 
             if (packet.type === 'presence') {
                 const existing = state.peers[packet.id];
                 const wasOffline = !existing || !existing.isOnline;
                 const colorIndex = Math.abs(hashCode(packet.id)) % PEER_COLORS.length;
-
+ 
                 const distance = (state.currentUser.lat !== null && packet.lat !== null)
                     ? calculateDistanceMeters(state.currentUser.lat, state.currentUser.lng, packet.lat, packet.lng)
                     : (existing?.distance || 0);
-
+ 
                 state.peers[packet.id] = {
                     ...(existing || {}),
                     id: packet.id,
@@ -1164,14 +1198,14 @@
                     isOnline: true,
                     color: existing?.color || PEER_COLORS[colorIndex]
                 };
-
+ 
                 savePeersToStorage();
                 renderPeerMarker(state.peers[packet.id]);
                 renderNearbyList();
                 populateFindFilters();
                 updateActiveChatHeaderPresence(packet.id);
                 updateProximityPair();
-
+ 
                 if (wasOffline) {
                     broadcastPresenceHeartbeat();
                     showToast(`${state.peers[packet.id].avatar} ${state.peers[packet.id].name} is now Online!`, 'success');
@@ -1191,19 +1225,19 @@
                 handleIncomingCallSignal(packet);
             }
         }
-
+ 
         function markPeerOffline(peerId, notify = false) {
             const peer = state.peers[peerId];
             if (!peer || !peer.isOnline) return;
-
+ 
             peer.isOnline = false;
             peer.lastSeen = Date.now();
             savePeersToStorage();
-
+ 
             renderPeerMarker(peer);
             renderNearbyList();
             updateActiveChatHeaderPresence(peerId);
-
+ 
             if (callState.active && callState.peerId === peerId) {
                 showToast(`${peer.name} went offline. Call ended.`, 'info');
                 endCurrentCall(false, 'Disconnected');
@@ -1211,7 +1245,7 @@
                 showToast(`${peer.avatar} ${peer.name} went offline`, 'info');
             }
         }
-
+ 
         function checkAndMarkOfflinePeers() {
             const now = Date.now();
             let changed = false;
@@ -1228,19 +1262,19 @@
                 renderNearbyList();
             }
         }
-
+ 
         function updateActiveChatHeaderPresence(peerId) {
             if (state.activeChatPeerId !== peerId) return;
             const peer = state.peers[peerId];
             if (!peer) return;
-
+ 
             document.getElementById('chat-peer-name').textContent = peer.name;
             document.getElementById('chat-peer-avatar').textContent = peer.avatar;
-
+ 
             const dot = document.getElementById('chat-peer-online-dot');
             const badge = document.getElementById('chat-peer-presence-badge');
             const sub = document.getElementById('chat-peer-status');
-
+ 
             if (peer.isOnline) {
                 dot.className = 'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-900';
                 badge.className = 'shrink-0 text-[10px] font-bold bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 px-2 py-0.5 rounded-full';
@@ -1253,15 +1287,15 @@
                 sub.textContent = `Offline • Last seen ${formatRelativeTime(peer.lastSeen)}`;
             }
         }
-
+ 
         // --- 7. RENDER PEER MAP PINS (ONLINE & OFFLINE) & PEOPLE DRAWER ---
         function renderPeerMarker(peer) {
             if (!map || isNaN(peer.lat) || isNaN(peer.lng)) return;
-
+ 
             const distLabel = formatDistance(peer.distance);
             const unread = state.unreadCounts[peer.id] || 0;
             const isOnline = Boolean(peer.isOnline);
-
+ 
             const html = `
                 <div class="relative flex flex-col items-center cursor-pointer transition-all duration-200 hover:scale-110 ${isOnline ? '' : 'opacity-75'}" style="width: 82px; height: 80px;">
                     ${unread > 0 ? `
@@ -1283,14 +1317,14 @@
                     </div>
                 </div>
             `;
-
+ 
             const icon = L.divIcon({
                 html,
                 className: 'custom-div-icon',
                 iconSize: [82, 80],
                 iconAnchor: [41, 36]
             });
-
+ 
             if (peerMarkers[peer.id]) {
                 peerMarkers[peer.id].setLatLng([peer.lat, peer.lng]);
                 peerMarkers[peer.id].setIcon(icon);
@@ -1300,8 +1334,9 @@
                 marker.on('click', () => openChatWithPeer(peer.id));
                 peerMarkers[peer.id] = marker;
             }
+            if (activeMapCenter) applySearchVisibility(peer);
         }
-
+ 
         function recalculateAllPeerDistances() {
             if (state.currentUser.lat === null) return;
             Object.values(state.peers).forEach(peer => {
@@ -1309,21 +1344,21 @@
                 renderPeerMarker(peer);
             });
             savePeersToStorage();
-            if (activeMapCenter) updateSearchAreaMarkers();
+            if (activeMapCenter) Object.values(state.peers).forEach(applySearchVisibility);
             populateFindFilters();
             renderNearbyList();
             updateProximityPair();
-
+ 
             if (state.activeChatPeerId) {
                 updateActiveChatHeaderPresence(state.activeChatPeerId);
             }
         }
-
+ 
         function toggleNearbyDrawer(forceState) {
             const drawer = document.getElementById('nearby-drawer');
             const isClosed = drawer.classList.contains('translate-x-full');
             const shouldOpen = forceState !== undefined ? forceState : isClosed;
-
+ 
             if (shouldOpen) {
                 renderNearbyList();
                 drawer.classList.remove('translate-x-full');
@@ -1331,7 +1366,7 @@
                 drawer.classList.add('translate-x-full');
             }
         }
-
+ 
         let lastProximityPeerId = null;
         function updateProximityPair() {
             const panel = document.getElementById('proximity-pair');
@@ -1362,11 +1397,11 @@
         function dismissProximityPair() {
             document.getElementById('proximity-pair')?.classList.add('hidden');
         }
-
+ 
         // --- LOCATION DROPDOWNS + 30 KM DISCOVERY ---
         const COUNTRY_OPTIONS = ['Bangladesh','Saudi Arabia','United Arab Emirates','India','Pakistan','United States','United Kingdom','Canada','Australia','Malaysia','Singapore','Qatar','Kuwait','Oman','Nepal','Sri Lanka'];
         const BD_DIVISIONS = ['Barishal','Chattogram','Dhaka','Khulna','Mymensingh','Rajshahi','Rangpur','Sylhet'];
-
+ 
         function uniquePeerValues(field, filters = {}) {
             const values = Object.values(state.peers).filter(p => {
                 return (!filters.country || p.country === filters.country) &&
@@ -1405,11 +1440,13 @@
                 setSelectOptions(dist, [], 'Select district'); setSelectOptions(city, [], 'Select city');
             } else if (level === 'district') {
                 const districts = uniquePeerValues('district',{country:c,division:d.value});
-                setSelectOptions(dist, [...districts, state.currentUser.district].filter(Boolean), 'Select district');
+                const known = c === 'Bangladesh' ? (BD_DISTRICTS[d.value] || []) : [];
+                setSelectOptions(dist, [...known, ...districts, state.currentUser.district].filter(Boolean).sort(), 'Select district');
                 setSelectOptions(city, [], 'Select city');
             } else if (level === 'city') {
                 const cities = uniquePeerValues('city',{country:c,division:d.value,district:dist.value});
-                setSelectOptions(city, [...cities, state.currentUser.city].filter(Boolean), 'Select city');
+                const headquarters = (c === 'Bangladesh' && dist.value && dist.value !== '__other__') ? [dist.value] : [];
+                setSelectOptions(city, [...headquarters, ...cities, state.currentUser.city].filter(Boolean), 'Select city');
             }
             document.getElementById('profile-location-custom').classList.toggle('hidden',
                 document.getElementById('input-country').value !== '__other__' && ![d.value,dist.value,city.value].includes('__other__'));
@@ -1452,31 +1489,55 @@
             return WORLD_COUNTRY_CODES.map(code => COUNTRY_LABELS.of(code)).filter(Boolean)
                 .sort((a,b)=>a.localeCompare(b));
         }
+        const BD_DISTRICTS = {
+            'Barishal': ['Barguna','Barishal','Bhola','Jhalokati','Patuakhali','Pirojpur'],
+            'Chattogram': ['Bandarban','Brahmanbaria','Chandpur','Chattogram',"Cox's Bazar",'Cumilla','Feni','Khagrachhari','Lakshmipur','Noakhali','Rangamati'],
+            'Dhaka': ['Dhaka','Faridpur','Gazipur','Gopalganj','Kishoreganj','Madaripur','Manikganj','Munshiganj','Narayanganj','Narsingdi','Rajbari','Shariatpur','Tangail'],
+            'Khulna': ['Bagerhat','Chuadanga','Jashore','Jhenaidah','Khulna','Kushtia','Magura','Meherpur','Narail','Satkhira'],
+            'Mymensingh': ['Jamalpur','Mymensingh','Netrokona','Sherpur'],
+            'Rajshahi': ['Bogura','Chapainawabganj','Joypurhat','Naogaon','Natore','Pabna','Rajshahi','Sirajganj'],
+            'Rangpur': ['Dinajpur','Gaibandha','Kurigram','Lalmonirhat','Nilphamari','Panchagarh','Rangpur','Thakurgaon'],
+            'Sylhet': ['Habiganj','Moulvibazar','Sunamganj','Sylhet']
+        };
+        const SEARCH_RADIUS_M = 30000;
+        const norm = v => String(v || '').trim().toLowerCase();
+        const sortedUnique = arr => [...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ 
         function peerLocationValues(field, filters = {}) {
-            return [...new Set(Object.values(state.peers).filter(p =>
-                (!filters.country || p.country === filters.country) &&
-                (!filters.division || p.division === filters.division) &&
-                (!filters.district || p.district === filters.district)
-            ).map(p=>p[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+            return sortedUnique(Object.values(state.peers).filter(p =>
+                (!filters.country || norm(p.country) === norm(filters.country)) &&
+                (!filters.division || norm(p.division) === norm(filters.division)) &&
+                (!filters.district || norm(p.district) === norm(filters.district))
+            ).map(p => p[field]));
         }
-        function setFindOptions(el, values, placeholder) {
-            const keep = el.value;
-            el.innerHTML = `<option value="">${placeholder}</option>` +
-                [...new Set(values)].map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-            if ([...el.options].some(o=>o.value===keep)) el.value=keep;
+        function setDatalist(id, values) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = values.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
         }
+        function readFindFilter() {
+            const get = id => document.getElementById(id).value.trim();
+            return { country: get('find-country'), division: get('find-division'), district: get('find-district'), city: get('find-city') };
+        }
+        // Rebuild the suggestion lists from built-in data + people currently known on the network.
         function populateFindFilters() {
-            const c=document.getElementById('find-country'), d=document.getElementById('find-division');
-            const dist=document.getElementById('find-district'), city=document.getElementById('find-city');
-            const countries=[...new Set([...worldwideCountries(),...Object.values(state.peers).map(p=>p.country).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
-            setFindOptions(c,countries,'Select country');
-            setFindOptions(d,peerLocationValues('division',{country:c.value}),'Select division / state');
-            setFindOptions(dist,peerLocationValues('district',{country:c.value,division:d.value}),'Select district');
-            setFindOptions(city,peerLocationValues('city',{country:c.value,division:d.value,district:dist.value}),'Select city');
-            c.onchange=()=>{d.value='';dist.value='';city.value='';setFindOptions(d,peerLocationValues('division',{country:c.value}),'Select division / state');setFindOptions(dist,[],'Select district');setFindOptions(city,[],'Select city');};
-            d.onchange=()=>{dist.value='';city.value='';setFindOptions(dist,peerLocationValues('district',{country:c.value,division:d.value}),'Select district');setFindOptions(city,[],'Select city');};
-            dist.onchange=()=>{city.value='';setFindOptions(city,peerLocationValues('city',{country:c.value,division:d.value,district:dist.value}),'Select city');};
+            if (!document.getElementById('dl-country')) return;
+            const f = readFindFilter();
+            const isBD = norm(f.country) === 'bangladesh';
+            const bdKey = Object.keys(BD_DISTRICTS).find(k => norm(k) === norm(f.division));
+ 
+            setDatalist('dl-country', sortedUnique([...worldwideCountries(), ...peerLocationValues('country')]));
+            setDatalist('dl-division', sortedUnique([...(isBD ? BD_DIVISIONS : []), ...peerLocationValues('division',{country:f.country})]));
+            const bdDistricts = isBD ? (bdKey ? BD_DISTRICTS[bdKey] : Object.values(BD_DISTRICTS).flat()) : [];
+            setDatalist('dl-district', sortedUnique([...bdDistricts, ...peerLocationValues('district',{country:f.country,division:f.division})]));
+            setDatalist('dl-city', sortedUnique([...(isBD && f.district ? [f.district] : []), ...peerLocationValues('city',{country:f.country,division:f.division,district:f.district})]));
         }
+        // Changing a parent level clears the levels below it.
+        function onFindFilterChange(level) {
+            const order = ['country','division','district','city'];
+            order.slice(order.indexOf(level) + 1).forEach(l => { document.getElementById('find-' + l).value = ''; });
+            populateFindFilters();
+        }
+ 
         let activeFindFilter = null;
         function haversineMeters(aLat,aLng,bLat,bLng) {
             const rad=v=>v*Math.PI/180, R=6371000;
@@ -1484,95 +1545,162 @@
             const x=Math.sin(dLat/2)**2+Math.cos(rad(aLat))*Math.cos(rad(bLat))*Math.sin(dLng/2)**2;
             return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
         }
-        async function findNearbyPeople() {
-            const country=document.getElementById('find-country').value;
-            const division=document.getElementById('find-division').value;
-            const district=document.getElementById('find-district').value;
-            const city=document.getElementById('find-city').value;
-            if (!country) { showToast('Please select a country first.','error'); return; }
-            const parts=[city,district,division,country].filter(Boolean);
-            const query=parts.join(', ');
-            const summary=document.getElementById('find-results-summary');
-            summary.textContent='Finding this location on the map...';
-            try {
-                const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(query);
-                const response=await fetch(url,{headers:{'Accept':'application/json'}});
+        // A person is "in the area" when they are online and within 30 km of the searched centre.
+        function peerInSearchArea(p) {
+            return !!activeMapCenter && p.isOnline && Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
+                haversineMeters(activeMapCenter.lat, activeMapCenter.lng, p.lat, p.lng) <= SEARCH_RADIUS_M;
+        }
+        function applySearchVisibility(peer) {
+            const marker = peerMarkers[peer.id];
+            if (!marker || !map) return;
+            const inside = peerInSearchArea(peer);
+            if (inside && !map.hasLayer(marker)) marker.addTo(map);
+            else if (!inside && map.hasLayer(marker)) map.removeLayer(marker);
+        }
+ 
+        const geocodeCache = {};
+        async function geocodePlace(parts) {
+            // Try the full address first, then drop the most specific part until something is found.
+            for (let i = 0; i < parts.length; i++) {
+                const query = parts.slice(i).join(', ');
+                if (geocodeCache[query]) return { ...geocodeCache[query], query };
+                const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=en&q=' + encodeURIComponent(query);
+                const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
                 if (!response.ok) throw new Error('Location lookup failed');
-                const results=await response.json();
-                if (!results.length) throw new Error('Location not found');
-                const lat=Number(results[0].lat), lng=Number(results[0].lon);
-                if (!Number.isFinite(lat)||!Number.isFinite(lng)) throw new Error('Invalid map coordinates');
-                activeMapCenter={lat,lng,label:query};
-                activeFindFilter={country,division,district,city};
+                const results = await response.json();
+                if (results.length) {
+                    const lat = Number(results[0].lat), lng = Number(results[0].lon);
+                    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                        geocodeCache[query] = { lat, lng };
+                        return { lat, lng, query };
+                    }
+                }
+            }
+            return null;
+        }
+ 
+        function showAreaBanner(title, text, hasUsers) {
+            document.getElementById('area-result-title').textContent = title;
+            document.getElementById('area-result-text').textContent = text;
+            document.getElementById('area-result-icon').className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ' +
+                (hasUsers ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600');
+            document.getElementById('area-result-banner').classList.remove('hidden');
+        }
+ 
+        function openAreaFilter() {
+            toggleNearbyDrawer(true);
+            populateFindFilters();
+            setTimeout(() => document.getElementById('find-country')?.focus({ preventScroll: true }), 350);
+        }
+ 
+        async function findNearbyPeople() {
+            const { country, division, district, city } = readFindFilter();
+            const summary = document.getElementById('find-results-summary');
+            if (!country) { showToast('Please select a country first.', 'info'); return; }
+ 
+            const parts = [city, district, division, country].filter(Boolean);
+            summary.textContent = 'Finding this place on the map...';
+            try {
+                const hit = await geocodePlace(parts);
+                if (!hit) throw new Error('Location not found');
+ 
+                activeMapCenter = { lat: hit.lat, lng: hit.lng, label: hit.query };
+                activeFindFilter = { country, division, district, city };
                 if (searchAreaCircle) map.removeLayer(searchAreaCircle);
-                searchAreaCircle=L.circle([lat,lng],{radius:30000,color:'#2563eb',weight:2,fillColor:'#3b82f6',fillOpacity:0.10}).addTo(map);
-                map.fitBounds(searchAreaCircle.getBounds(),{padding:[24,24],maxZoom:11});
-                updateSearchAreaMarkers();
-                const found=Object.values(state.peers).filter(p=>p.isOnline&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&
-                    haversineMeters(lat,lng,p.lat,p.lng)<=30000);
-                summary.textContent=found.length
-                    ? `${found.length} online GeoChat user${found.length===1?'':'s'} found inside this 30 km map area.`
-                    : 'No online GeoChat users found in this 30 km area. The map is still displayed.';
+                searchAreaCircle = L.circle([hit.lat, hit.lng], {
+                    radius: SEARCH_RADIUS_M, color: '#2563eb', weight: 2,
+                    fillColor: '#3b82f6', fillOpacity: 0.10, interactive: false
+                }).addTo(map);
+ 
+                // Listen to the searched area's network cells too, then show it.
+                updateGeographicSubscriptions();
+                Object.values(state.peers).forEach(applySearchVisibility);
+                map.fitBounds(searchAreaCircle.getBounds(), { padding: [24, 24], maxZoom: 12 });
+ 
+                const found = Object.values(state.peers).filter(peerInSearchArea);
+                const label = parts.join(', ');
+                const approx = hit.query !== label ? ` (showing ${hit.query})` : '';
+                if (found.length) {
+                    summary.textContent = `${found.length} online user${found.length === 1 ? '' : 's'} found within 30 km of ${hit.query}.`;
+                    showAreaBanner(label, `${found.length} online user${found.length === 1 ? '' : 's'} inside this 30 km area${approx}`, true);
+                } else {
+                    summary.textContent = `No online users within 30 km of ${hit.query}. Showing the map only.`;
+                    showAreaBanner(label, `No online users here right now. Showing the 30 km map only${approx}`, false);
+                }
                 renderNearbyList();
-            } catch(err) {
-                console.warn('Map location search:',err);
-                summary.textContent='Could not locate this exact place. Try selecting a more specific city or district.';
-                showToast('Could not find this location on the map.','error');
+                toggleNearbyDrawer(false); // reveal the map
+            } catch (err) {
+                console.warn('Map location search:', err);
+                summary.textContent = 'Could not find this place. Check the spelling or try a larger area, such as the district.';
+                showToast('Could not find this location on the map.', 'info');
             }
         }
-        function updateSearchAreaMarkers() {
-            if (!activeMapCenter) return;
-            Object.values(state.peers).forEach(peer=>{
-                const marker=peerMarkers[peer.id];
-                if (!marker) return;
-                const inside=Number.isFinite(peer.lat)&&Number.isFinite(peer.lng)&&
-                    haversineMeters(activeMapCenter.lat,activeMapCenter.lng,peer.lat,peer.lng)<=30000;
-                if (inside && !map.hasLayer(marker)) marker.addTo(map);
-                else if (!inside && map.hasLayer(marker)) map.removeLayer(marker);
+ 
+        function clearAreaFilter() {
+            activeMapCenter = null;
+            activeFindFilter = null;
+            if (searchAreaCircle) { map.removeLayer(searchAreaCircle); searchAreaCircle = null; }
+            ['country','division','district','city'].forEach(l => { document.getElementById('find-' + l).value = ''; });
+            populateFindFilters();
+            Object.values(state.peers).forEach(p => {
+                const marker = peerMarkers[p.id];
+                if (marker && !map.hasLayer(marker)) marker.addTo(map);
             });
+            updateGeographicSubscriptions();
+            document.getElementById('area-result-banner').classList.add('hidden');
+            document.getElementById('find-results-summary').textContent = 'Pick from the suggestions or type any place. Only the country is required. The map shows a 30 km area, and people appear on it only if someone is there.';
+            renderNearbyList();
+            if (state.currentUser.lat !== null) recenterOnUser(true);
         }
-
+ 
+        function refreshAreaBanner() {
+            if (!activeMapCenter || !activeFindFilter) return;
+            const n = Object.values(state.peers).filter(peerInSearchArea).length;
+            const label = [activeFindFilter.city, activeFindFilter.district, activeFindFilter.division, activeFindFilter.country].filter(Boolean).join(', ');
+            showAreaBanner(label, n ? `${n} online user${n === 1 ? '' : 's'} inside this 30 km area` : 'No online users here right now. Showing the 30 km map only', n > 0);
+        }
+ 
         function renderNearbyList() {
+            refreshAreaBanner();
             const container = document.getElementById('nearby-users-list');
             const badge = document.getElementById('nearby-count-badge');
             const subtitle = document.getElementById('nearby-drawer-subtitle');
-
+ 
             const searchTerm = (document.getElementById('nearby-search')?.value || '').trim().toLowerCase();
             const allPeers = Object.values(state.peers).sort((a, b) => {
                 if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
                 return a.distance - b.distance;
             });
-
+ 
             const onlineCount = allPeers.filter(p => p.isOnline).length;
             badge.textContent = onlineCount;
             subtitle.textContent = `${onlineCount} online now • ${allPeers.length} total saved`;
             const filteredPeers = allPeers.filter(p => {
                 const textMatch = [p.name,p.country,p.division,p.district,p.city].join(' ').toLowerCase().includes(searchTerm);
-                const radiusMatch = !activeMapCenter || (p.isOnline && Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
-                    haversineMeters(activeMapCenter.lat,activeMapCenter.lng,p.lat,p.lng) <= 30000);
+                const radiusMatch = !activeMapCenter || peerInSearchArea(p);
                 return textMatch && radiusMatch;
             });
-
+ 
             if (allPeers.length === 0) {
                 container.innerHTML = `
                     <div class="text-center py-12 px-4 space-y-3">
                         <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto">
                             <i class="ph-bold ph-radar"></i>
                         </div>
-                        <h4 class="font-bold text-slate-800 text-sm">No other users in this map area</h4>
+                        <h4 class="font-bold text-slate-800 text-sm">No other users here yet</h4>
                         <p class="text-xs text-slate-500 leading-relaxed">
-                            The selected 30 km map area is shown above. If another GeoChat user becomes available here, their map marker and profile will appear automatically.
+                            The map is still available. If another GeoChat user appears in this area, their marker and profile will show up automatically.
                         </p>
                     </div>
                 `;
                 return;
             }
-
+ 
             if (filteredPeers.length === 0) {
-                container.innerHTML = `<p class="text-center text-sm text-slate-500 py-8">No matching profiles found.</p>`;
+                container.innerHTML = `<p class="text-center text-sm text-slate-500 py-8">${activeMapCenter ? 'No online users in this 30 km area. The map is still shown.' : 'No matching profiles found.'}</p>`;
                 return;
             }
-
+ 
             container.innerHTML = filteredPeers.map(peer => {
                 const unread = state.unreadCounts[peer.id] || 0;
                 const isOnline = Boolean(peer.isOnline);
@@ -1609,27 +1737,27 @@
                 `;
             }).join('');
         }
-
+ 
         // --- 8. DIRECT MESSAGING & PERSISTENT CHAT HISTORY ---
         function openChatWithPeer(peerId) {
             const peer = state.peers[peerId];
             if (!peer) return;
-
+ 
             state.activeChatPeerId = peerId;
             state.unreadCounts[peerId] = 0;
             saveMessagesToStorage();
             renderPeerMarker(peer);
             renderNearbyList();
-
+ 
             updateActiveChatHeaderPresence(peerId);
             document.getElementById('typing-indicator').classList.add('hidden');
-
+ 
             if (map && !isNaN(peer.lat) && !isNaN(peer.lng)) {
                 map.flyTo([peer.lat, peer.lng], Math.max(map.getZoom(), 16), { duration: 0.8 });
             }
-
+ 
             renderChatMessages(peerId);
-
+ 
             const drawer = document.getElementById('chat-drawer');
             drawer.classList.remove('translate-y-full', 'sm:translate-y-[120%]');
             
@@ -1637,13 +1765,13 @@
                 document.getElementById('chat-input').focus();
             }, 300);
         }
-
+ 
         function closeChatDrawer() {
             state.activeChatPeerId = null;
             const drawer = document.getElementById('chat-drawer');
             drawer.classList.add('translate-y-full', 'sm:translate-y-[120%]');
         }
-
+ 
         function flyToActivePeer() {
             if (!state.activeChatPeerId || !map) return;
             const peer = state.peers[state.activeChatPeerId];
@@ -1651,11 +1779,11 @@
                 map.flyTo([peer.lat, peer.lng], 17, { duration: 0.9 });
             }
         }
-
+ 
         function renderChatMessages(peerId) {
             const container = document.getElementById('chat-messages');
             const msgs = state.messages[peerId] || [];
-
+ 
             if (msgs.length === 0) {
                 const peerName = state.peers[peerId]?.name || 'this user';
                 container.innerHTML = `
@@ -1666,10 +1794,10 @@
                 `;
                 return;
             }
-
+ 
             container.innerHTML = msgs.map(m => {
                 const isMe = m.sender === 'me';
-
+ 
                 if (m.type === 'call-log') {
                     return `
                         <div class="flex justify-center my-1">
@@ -1681,7 +1809,7 @@
                         </div>
                     `;
                 }
-
+ 
                 if (m.type === 'gps-ping') {
                     return `
                         <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
@@ -1696,7 +1824,7 @@
                         </div>
                     `;
                 }
-
+ 
                 return `
                     <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
                         <div class="max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm ${
@@ -1710,40 +1838,40 @@
                     </div>
                 `;
             }).join('');
-
+ 
             container.scrollTop = container.scrollHeight;
         }
-
+ 
         function handleSendMessage(e) {
             e.preventDefault();
             const input = document.getElementById('chat-input');
             const text = input.value.trim();
             if (!text || !state.activeChatPeerId) return;
-
+ 
             input.value = '';
             sendDirectMessage(state.activeChatPeerId, text, 'text');
         }
-
+ 
         function sendQuickReply(text) {
             if (!state.activeChatPeerId) return;
             sendDirectMessage(state.activeChatPeerId, text, 'text');
         }
-
+ 
         function shareMyLocationPinInChat() {
             if (!state.activeChatPeerId || state.currentUser.lat === null) return;
             const coordsText = `${state.currentUser.lat.toFixed(6)}, ${state.currentUser.lng.toFixed(6)}`;
             sendDirectMessage(state.activeChatPeerId, coordsText, 'gps-ping');
         }
-
+ 
         function sendDirectMessage(recipientId, text, msgType = 'text') {
             const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             appendChatMessage(recipientId, 'me', text, msgType, msgId);
-
+ 
             const peer = state.peers[recipientId];
             if (peer && !peer.isOnline) {
                 showToast(`${peer.name} is currently offline; message saved locally.`, 'info');
             }
-
+ 
             publishDirectPacket(recipientId, {
                 type: 'dm',
                 id: state.currentUser.id,
@@ -1761,16 +1889,16 @@
                 }
             });
         }
-
+ 
         const receivedMsgIds = new Set();
         function receiveDirectMessage(senderId, text, msgType, msgId) {
             if (msgId && receivedMsgIds.has(msgId)) return;
             if (msgId) receivedMsgIds.add(msgId);
-
+ 
             document.getElementById('typing-indicator').classList.add('hidden');
             appendChatMessage(senderId, 'peer', text, msgType, msgId);
         }
-
+ 
         function appendChatMessage(peerId, sender, text, type = 'text', msgId = '') {
             if (!state.messages[peerId]) state.messages[peerId] = [];
             state.messages[peerId].push({
@@ -1781,7 +1909,7 @@
                 time: formatTime(new Date())
             });
             saveMessagesToStorage();
-
+ 
             if (state.activeChatPeerId === peerId) {
                 renderChatMessages(peerId);
             } else if (sender === 'peer') {
@@ -1795,7 +1923,7 @@
                 }
             }
         }
-
+ 
         function handleChatInputTyping() {
             if (!state.activeChatPeerId) return;
             const now = Date.now();
@@ -1808,47 +1936,47 @@
                 });
             }
         }
-
+ 
         function showPeerTypingIndicator(peerName) {
             const indicator = document.getElementById('typing-indicator');
             document.getElementById('typing-peer-name').textContent = peerName.split(' ')[0];
             indicator.classList.remove('hidden');
-
+ 
             clearTimeout(peerTypingTimeout);
             peerTypingTimeout = setTimeout(() => {
                 indicator.classList.add('hidden');
             }, 2500);
         }
-
+ 
         // --- 9. WEBRTC REAL-TIME AUDIO & VIDEO CALLING ---
         async function initiateWebRTCCall(mode = 'audio') {
             const peerId = state.activeChatPeerId;
             if (!peerId) return;
-
+ 
             const peer = state.peers[peerId];
             if (!peer) return;
-
+ 
             if (!peer.isOnline) {
                 showToast(`${peer.name} is offline right now and cannot receive calls.`, 'info');
                 return;
             }
-
+ 
             if (callState.active) {
                 showToast('You are already in an active call.', 'info');
                 return;
             }
-
+ 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 showToast('Camera/Microphone access requires HTTPS or localhost.', 'info');
                 return;
             }
-
+ 
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
                     audio: true,
                     video: mode === 'video' ? { facingMode: 'user' } : false
                 });
-
+ 
                 callState.active = true;
                 callState.direction = 'outgoing';
                 callState.mode = mode;
@@ -1858,17 +1986,17 @@
                 callState.camEnabled = mode === 'video';
                 callState.pendingCandidates = [];
                 callState.connectedAt = null;
-
+ 
                 showCallOverlay(peer, mode, 'outgoing');
                 setupPeerConnection(peerId);
-
+ 
                 stream.getTracks().forEach(track => {
                     callState.pc.addTrack(track, stream);
                 });
-
+ 
                 const offer = await callState.pc.createOffer();
                 await callState.pc.setLocalDescription(offer);
-
+ 
                 publishDirectPacket(peerId, {
                     type: 'call-offer',
                     id: state.currentUser.id,
@@ -1884,7 +2012,7 @@
                         accuracy: state.currentUser.accuracy
                     }
                 });
-
+ 
                 // Auto-cancel if unanswered after 35 seconds
                 callState.ringTimeout = setTimeout(() => {
                     if (callState.active && !callState.connectedAt) {
@@ -1892,22 +2020,22 @@
                         endCurrentCall(true, 'No Answer');
                     }
                 }, 35000);
-
+ 
             } catch (err) {
                 console.error('Failed to get local media:', err);
                 showToast(`Could not access ${mode === 'video' ? 'camera/microphone' : 'microphone'}. Check browser permissions.`, 'info');
                 cleanupCallMedia();
             }
         }
-
+ 
         async function handleIncomingCallSignal(packet) {
             const senderId = packet.id;
-
+ 
             if (packet.type === 'call-offer') {
                 if (packet.callerProfile) {
                     handleIncomingMeshPacket({ type: 'presence', id: senderId, ...packet.callerProfile });
                 }
-
+ 
                 // Busy check
                 if (callState.active) {
                     publishDirectPacket(senderId, {
@@ -1918,7 +2046,7 @@
                     });
                     return;
                 }
-
+ 
                 const peer = state.peers[senderId] || { id: senderId, name: 'Nearby User', avatar: '😎' };
                 callState.active = true;
                 callState.direction = 'incoming';
@@ -1927,27 +2055,27 @@
                 callState.pendingOffer = packet.sdp;
                 callState.pendingCandidates = [];
                 callState.connectedAt = null;
-
+ 
                 showCallOverlay(peer, callState.mode, 'incoming');
-
+ 
                 callState.ringTimeout = setTimeout(() => {
                     if (callState.active && callState.direction === 'incoming' && !callState.connectedAt) {
                         appendChatMessage(senderId, 'system', `Missed ${callState.mode} call`, 'call-log');
                         endCurrentCall(false, 'Missed Call');
                     }
                 }, 35000);
-
+ 
             } else if (packet.type === 'call-answer') {
                 if (!callState.active || callState.peerId !== senderId || !callState.pc) return;
                 clearTimeout(callState.ringTimeout);
-
+ 
                 await callState.pc.setRemoteDescription(new RTCSessionDescription(packet.sdp));
                 for (const cand of callState.pendingCandidates) {
                     await callState.pc.addIceCandidate(new RTCIceCandidate(cand));
                 }
                 callState.pendingCandidates = [];
                 markCallConnected();
-
+ 
             } else if (packet.type === 'ice-candidate') {
                 if (!callState.active || callState.peerId !== senderId) return;
                 if (callState.pc && callState.pc.remoteDescription) {
@@ -1959,14 +2087,14 @@
                 } else {
                     callState.pendingCandidates.push(packet.candidate);
                 }
-
+ 
             } else if (packet.type === 'call-reject') {
                 if (!callState.active || callState.peerId !== senderId) return;
                 const reasonText = packet.reason === 'busy' ? 'User is busy on another call' : 'Call declined';
                 appendChatMessage(senderId, 'system', `${reasonText} (${callState.mode})`, 'call-log');
                 showToast(reasonText, 'info');
                 endCurrentCall(false);
-
+ 
             } else if (packet.type === 'call-end') {
                 if (!callState.active || callState.peerId !== senderId) return;
                 const summary = callState.connectedAt
@@ -1977,58 +2105,58 @@
                 endCurrentCall(false);
             }
         }
-
+ 
         async function acceptIncomingCall() {
             if (!callState.active || callState.direction !== 'incoming' || !callState.pendingOffer) return;
             clearTimeout(callState.ringTimeout);
-
+ 
             const peerId = callState.peerId;
             const mode = callState.mode;
-
+ 
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
                     audio: true,
                     video: mode === 'video' ? { facingMode: 'user' } : false
                 });
-
+ 
                 callState.localStream = stream;
                 callState.micEnabled = true;
                 callState.camEnabled = mode === 'video';
-
+ 
                 document.getElementById('incoming-call-controls').classList.add('hidden');
                 document.getElementById('active-call-controls').classList.remove('hidden');
                 document.getElementById('call-status-text').textContent = 'Connecting...';
-
+ 
                 if (mode === 'video') {
                     const localVid = document.getElementById('local-video');
                     localVid.srcObject = stream;
                     document.getElementById('local-video-wrapper').classList.remove('hidden');
                     document.getElementById('btn-toggle-cam').classList.remove('hidden');
                 }
-
+ 
                 setupPeerConnection(peerId);
                 stream.getTracks().forEach(track => {
                     callState.pc.addTrack(track, stream);
                 });
-
+ 
                 await callState.pc.setRemoteDescription(new RTCSessionDescription(callState.pendingOffer));
                 callState.pendingOffer = null;
-
+ 
                 for (const cand of callState.pendingCandidates) {
                     await callState.pc.addIceCandidate(new RTCIceCandidate(cand));
                 }
                 callState.pendingCandidates = [];
-
+ 
                 const answer = await callState.pc.createAnswer();
                 await callState.pc.setLocalDescription(answer);
-
+ 
                 publishDirectPacket(peerId, {
                     type: 'call-answer',
                     id: state.currentUser.id,
                     to: peerId,
                     sdp: answer
                 });
-
+ 
                 markCallConnected();
             } catch (err) {
                 console.error('Failed to accept call:', err);
@@ -2036,27 +2164,27 @@
                 rejectIncomingCall();
             }
         }
-
+ 
         function rejectIncomingCall() {
             if (!callState.active) return;
             const peerId = callState.peerId;
             const mode = callState.mode;
-
+ 
             publishDirectPacket(peerId, {
                 type: 'call-reject',
                 id: state.currentUser.id,
                 to: peerId,
                 reason: 'declined'
             });
-
+ 
             appendChatMessage(peerId, 'system', `Declined ${mode} call`, 'call-log');
             endCurrentCall(false);
         }
-
+ 
         function setupPeerConnection(peerId) {
             const pc = new RTCPeerConnection(ICE_SERVERS);
             callState.pc = pc;
-
+ 
             pc.onicecandidate = (event) => {
                 if (event.candidate) {
                     publishDirectPacket(peerId, {
@@ -2067,11 +2195,11 @@
                     });
                 }
             };
-
+ 
             pc.ontrack = (event) => {
                 const remoteStream = event.streams[0];
                 callState.remoteStream = remoteStream;
-
+ 
                 if (callState.mode === 'video') {
                     const remoteVideo = document.getElementById('remote-video');
                     remoteVideo.srcObject = remoteStream;
@@ -2083,28 +2211,28 @@
                     remoteAudio.srcObject = remoteStream;
                 }
             };
-
+ 
             pc.onconnectionstatechange = () => {
                 if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
                     endCurrentCall(true);
                 }
             };
         }
-
+ 
         function showCallOverlay(peer, mode, direction) {
             const modal = document.getElementById('call-modal');
             document.getElementById('call-peer-avatar').textContent = peer.avatar || '😎';
             document.getElementById('call-peer-name').textContent = peer.name || 'User';
             document.getElementById('call-type-label').textContent = mode === 'video' ? 'P2P Video Call' : 'P2P Voice Call';
             document.getElementById('call-timer').textContent = '00:00';
-
+ 
             document.getElementById('remote-video').classList.add('hidden');
             document.getElementById('call-video-vignette').classList.add('hidden');
             document.getElementById('call-center-stage').classList.remove('opacity-0', 'pointer-events-none');
-
+ 
             const localWrapper = document.getElementById('local-video-wrapper');
             const camBtn = document.getElementById('btn-toggle-cam');
-
+ 
             if (mode === 'video' && callState.localStream) {
                 document.getElementById('local-video').srcObject = callState.localStream;
                 localWrapper.classList.remove('hidden');
@@ -2113,7 +2241,7 @@
                 localWrapper.classList.add('hidden');
                 camBtn.classList.add('hidden');
             }
-
+ 
             if (direction === 'incoming') {
                 document.getElementById('call-status-text').textContent = `Incoming ${mode} call...`;
                 document.getElementById('incoming-call-controls').classList.remove('hidden');
@@ -2124,33 +2252,33 @@
                 document.getElementById('incoming-call-controls').classList.add('hidden');
                 document.getElementById('active-call-controls').classList.remove('hidden');
             }
-
+ 
             // Reset mic & cam button visuals
             document.getElementById('icon-call-mic').className = 'ph-fill ph-microphone text-xl';
             document.getElementById('btn-toggle-mic').classList.remove('bg-rose-600');
             document.getElementById('icon-call-cam').className = 'ph-fill ph-video-camera text-xl';
             document.getElementById('btn-toggle-cam').classList.remove('bg-rose-600');
-
+ 
             modal.classList.remove('hidden');
         }
-
+ 
         function markCallConnected() {
             if (callState.connectedAt) return;
             callState.connectedAt = Date.now();
             document.getElementById('call-status-text').textContent = 'Connected';
-
+ 
             clearInterval(callState.timerInterval);
             callState.timerInterval = setInterval(() => {
                 const elapsedSec = Math.floor((Date.now() - callState.connectedAt) / 1000);
                 document.getElementById('call-timer').textContent = formatDuration(elapsedSec);
             }, 1000);
         }
-
+ 
         function toggleCallMic() {
             if (!callState.localStream) return;
             callState.micEnabled = !callState.micEnabled;
             callState.localStream.getAudioTracks().forEach(t => { t.enabled = callState.micEnabled; });
-
+ 
             const btn = document.getElementById('btn-toggle-mic');
             const icon = document.getElementById('icon-call-mic');
             if (callState.micEnabled) {
@@ -2161,12 +2289,12 @@
                 btn.classList.add('bg-rose-600');
             }
         }
-
+ 
         function toggleCallCamera() {
             if (!callState.localStream) return;
             callState.camEnabled = !callState.camEnabled;
             callState.localStream.getVideoTracks().forEach(t => { t.enabled = callState.camEnabled; });
-
+ 
             const btn = document.getElementById('btn-toggle-cam');
             const icon = document.getElementById('icon-call-cam');
             if (callState.camEnabled) {
@@ -2177,20 +2305,20 @@
                 btn.classList.add('bg-rose-600');
             }
         }
-
+ 
         function endCurrentCall(notifyPeer = true, customReason = '') {
             const peerId = callState.peerId;
             const mode = callState.mode;
             const wasConnected = Boolean(callState.connectedAt);
             const durationSec = wasConnected ? Math.floor((Date.now() - callState.connectedAt) / 1000) : 0;
-
+ 
             if (notifyPeer && peerId) {
                 publishDirectPacket(peerId, {
                     type: 'call-end',
                     id: state.currentUser.id,
                     to: peerId
                 });
-
+ 
                 const logLabel = customReason
                     ? `${customReason} (${mode})`
                     : wasConnected
@@ -2198,26 +2326,26 @@
                         : `Canceled ${mode} call`;
                 appendChatMessage(peerId, 'system', logLabel, 'call-log');
             }
-
+ 
             cleanupCallMedia();
             document.getElementById('call-modal').classList.add('hidden');
         }
-
+ 
         function cleanupCallMedia() {
             clearTimeout(callState.ringTimeout);
             clearInterval(callState.timerInterval);
-
+ 
             if (callState.localStream) {
                 callState.localStream.getTracks().forEach(t => t.stop());
             }
             if (callState.pc) {
                 try { callState.pc.close(); } catch (e) {}
             }
-
+ 
             document.getElementById('remote-video').srcObject = null;
             document.getElementById('remote-audio').srcObject = null;
             document.getElementById('local-video').srcObject = null;
-
+ 
             callState.active = false;
             callState.direction = null;
             callState.peerId = null;
@@ -2228,7 +2356,7 @@
             callState.pendingCandidates = [];
             callState.connectedAt = null;
         }
-
+ 
         // --- 10. SHARE LIVE RADAR LINK ---
         function shareLiveRadarLink() {
             const url = window.location.href;
@@ -2252,7 +2380,7 @@
                 document.body.removeChild(tempInput);
             }
         }
-
+ 
         // --- 11. GEOMETRY, TIME & UI HELPERS ---
         function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
             const R = 6371e3;
@@ -2260,29 +2388,29 @@
             const φ2 = lat2 * Math.PI / 180;
             const Δφ = (lat2 - lat1) * Math.PI / 180;
             const Δλ = (lon2 - lon1) * Math.PI / 180;
-
+ 
             const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
                       Math.cos(φ1) * Math.cos(φ2) *
                       Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
             return R * c;
         }
-
+ 
         function formatDistance(meters) {
             if (meters < 1000) return `${Math.round(meters)}m`;
             return `${(meters / 1000).toFixed(1)}km`;
         }
-
+ 
         function formatTime(date) {
             return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
-
+ 
         function formatDuration(totalSeconds) {
             const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
             const secs = String(totalSeconds % 60).padStart(2, '0');
             return `${mins}:${secs}`;
         }
-
+ 
         function formatRelativeTime(timestamp) {
             if (!timestamp) return 'recently';
             const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
@@ -2294,7 +2422,7 @@
             const diffDay = Math.floor(diffHr / 24);
             return `${diffDay}d ago`;
         }
-
+ 
         function hashCode(str) {
             let hash = 0;
             for (let i = 0; i < str.length; i++) {
@@ -2303,13 +2431,13 @@
             }
             return hash;
         }
-
+ 
         function escapeHtml(str) {
             const div = document.createElement('div');
             div.textContent = str;
             return div.innerHTML;
         }
-
+ 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -2317,18 +2445,18 @@
             const colors = type === 'success' 
                 ? 'bg-emerald-600 text-white' 
                 : 'bg-slate-900/95 text-white border border-slate-700';
-
+ 
             toast.className = `${colors} backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-[-10px] opacity-0`;
             toast.innerHTML = `
                 <i class="ph-fill ${type === 'success' ? 'ph-check-circle' : 'ph-info'} text-base shrink-0"></i>
                 <span>${escapeHtml(message)}</span>
             `;
-
+ 
             container.appendChild(toast);
             requestAnimationFrame(() => {
                 toast.classList.remove('translate-y-[-10px]', 'opacity-0');
             });
-
+ 
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-[-10px]');
                 setTimeout(() => toast.remove(), 300);
@@ -2337,3 +2465,4 @@
     </script>
 </body>
 </html>
+ 
