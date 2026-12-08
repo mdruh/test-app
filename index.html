@@ -548,17 +548,23 @@
             'from-cyan-500 to-sky-600'
         ];
  
+        // ---- TURN SETTINGS (needed for calls over mobile data / strict NAT) ----
+        // Free public relays are unreliable. For rock-solid calls, create a free account at
+        // https://www.metered.ca/tools/openrelay/ (or any TURN provider) and fill these in:
+        const METERED_DOMAIN = '';   // e.g. 'myapp.metered.live'
+        const METERED_API_KEY = '';  // your Metered API key
+ 
         const ICE_SERVERS = {
+            iceCandidatePoolSize: 4,
             iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun1.l.google.com:19302' },
-                { urls: 'stun:stun2.l.google.com:19302' },
-                // Free public relay so calls still connect behind strict NAT / mobile data.
-                // For production, replace with your own TURN server credentials.
+                { urls: 'stun:global.stun.twilio.com:3478' },
                 {
                     urls: [
                         'turn:openrelay.metered.ca:80',
                         'turn:openrelay.metered.ca:443',
+                        'turns:openrelay.metered.ca:443?transport=tcp',
                         'turn:openrelay.metered.ca:443?transport=tcp'
                     ],
                     username: 'openrelayproject',
@@ -566,6 +572,24 @@
                 }
             ]
         };
+        let resolvedIceConfig = null;
+        async function ensureIceConfig() {
+            if (resolvedIceConfig) return resolvedIceConfig;
+            resolvedIceConfig = ICE_SERVERS;
+            if (METERED_DOMAIN && METERED_API_KEY) {
+                try {
+                    const ctrl = new AbortController();
+                    const t = setTimeout(() => ctrl.abort(), 4000);
+                    const r = await fetch(`https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${METERED_API_KEY}`, { signal: ctrl.signal });
+                    clearTimeout(t);
+                    const list = await r.json();
+                    if (Array.isArray(list) && list.length) {
+                        resolvedIceConfig = { iceCandidatePoolSize: 4, iceServers: list };
+                    }
+                } catch (e) { console.warn('TURN credential fetch failed, using defaults', e); }
+            }
+            return resolvedIceConfig;
+        }
  
         function generatePermanentUserId() {
             return 'usr_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
@@ -782,6 +806,11 @@
             } else {
                 setProfileLocationValues(state.currentUser);
             }
+            modal.onclick = () => {
+                document.getElementById('remote-audio').play().catch(() => {});
+                const rv = document.getElementById('remote-video');
+                if (rv.srcObject) rv.play().catch(() => {});
+            };
             modal.classList.remove('hidden');
         }
  
@@ -1025,7 +1054,7 @@
  
                 mqttClient.on('connect', () => {
                     setMeshStatus('LIVE MESH', 'emerald');
-                    mqttClient.subscribe(`geochat/live/v1/dm/${myId}`);
+                    mqttClient.subscribe(`geochat/live/v1/dm/${myId}`, { qos: 1 });
                     if (state.currentUser.lat !== null) {
                         updateGeographicSubscriptions(state.currentUser.lat, state.currentUser.lng);
                         broadcastPresenceHeartbeat();
@@ -1055,7 +1084,7 @@
  
             // Broadcast live GPS heartbeat every 3.5s while visible/active
             heartbeatInterval = setInterval(() => {
-                if (document.visibilityState === 'visible') {
+                if (document.visibilityState === 'visible' || callState.active) {
                     broadcastPresenceHeartbeat();
                 }
             }, 3500);
@@ -1067,6 +1096,7 @@
  
             // Immediately broadcast offline signal when user leaves/closes/hides the site
             const sendImmediateOfflineSignal = () => {
+                if (callState.active) return; // never announce "offline" in the middle of a call
                 if (state.currentUser.lat !== null) {
                     const byePacket = { type: 'bye', id: state.currentUser.id, ts: Date.now() };
                     publishToAreaGrid(byePacket);
@@ -1168,7 +1198,8 @@
                 broadcastChannel.postMessage(packet);
             }
             if (mqttClient && mqttClient.connected) {
-                mqttClient.publish(`geochat/live/v1/dm/${recipientId}`, JSON.stringify(packet), { qos: 0, retain: false });
+                const isSignal = packet && packet.type && (packet.type.startsWith('call-') || packet.type === 'ice-candidate');
+                mqttClient.publish(`geochat/live/v1/dm/${recipientId}`, JSON.stringify(packet), { qos: isSignal ? 1 : 0, retain: false });
             }
         }
  
@@ -1263,8 +1294,7 @@
             updateActiveChatHeaderPresence(peerId);
  
             if (callState.active && callState.peerId === peerId) {
-                showToast(`${peer.name} went offline. Call ended.`, 'info');
-                endCurrentCall(false, 'Disconnected');
+                // Do not hang up: the WebRTC connection itself decides if the call is alive.
             } else if (notify) {
                 showToast(`${peer.avatar} ${peer.name} went offline`, 'info');
             }
@@ -1274,7 +1304,7 @@
             const now = Date.now();
             let changed = false;
             Object.values(state.peers).forEach(peer => {
-                if (peer.isOnline && (now - peer.lastSeen > 14000)) {
+                if (peer.isOnline && (now - peer.lastSeen > 14000) && !(callState.active && callState.peerId === peer.id)) {
                     peer.isOnline = false;
                     renderPeerMarker(peer);
                     updateActiveChatHeaderPresence(peer.id);
@@ -2080,6 +2110,7 @@
                 callState.connectedAt = null;
  
                 showCallOverlay(peer, mode, 'outgoing');
+                await ensureIceConfig();
                 setupPeerConnection(peerId);
  
                 stream.getTracks().forEach(track => {
@@ -2236,6 +2267,7 @@
                     document.getElementById('btn-toggle-cam').classList.remove('hidden');
                 }
  
+                await ensureIceConfig();
                 setupPeerConnection(peerId);
                 stream.getTracks().forEach(track => {
                     callState.pc.addTrack(track, stream);
@@ -2282,18 +2314,32 @@
             endCurrentCall(false);
         }
  
+        function setCallDiag(text) {
+            const el = document.getElementById('call-status-text');
+            if (el && !callState.connectedAt) el.textContent = text;
+        }
+ 
         function setupPeerConnection(peerId) {
-            const pc = new RTCPeerConnection(ICE_SERVERS);
+            const pc = new RTCPeerConnection(resolvedIceConfig || ICE_SERVERS);
             callState.pc = pc;
+            let gotRelay = false;
+            let connectTimer = null;
  
             pc.onicecandidate = (event) => {
                 if (event.candidate) {
+                    if (event.candidate.candidate && event.candidate.candidate.includes(' typ relay')) gotRelay = true;
                     publishDirectPacket(peerId, {
                         type: 'ice-candidate',
                         id: state.currentUser.id,
                         to: peerId,
                         candidate: event.candidate
                     });
+                }
+            };
+ 
+            pc.onicegatheringstatechange = () => {
+                if (pc.iceGatheringState === 'complete' && !gotRelay) {
+                    console.warn('No TURN relay candidate was gathered - calls over mobile data may fail.');
                 }
             };
  
@@ -2305,32 +2351,48 @@
                 }
                 callState.remoteStream = remoteStream;
  
-                // Sound always plays through the audio element so the speaker button controls it.
                 const remoteAudio = document.getElementById('remote-audio');
-                remoteAudio.srcObject = remoteStream;
+                if (remoteAudio.srcObject !== remoteStream) remoteAudio.srcObject = remoteStream;
                 remoteAudio.play().catch(() => {});
  
-                if (callState.mode === 'video') {
-                    // Friend's video fills the screen; it is muted because the audio element plays the sound.
+                if (event.track.kind === 'video') {
                     const remoteVideo = document.getElementById('remote-video');
                     remoteVideo.muted = true;
-                    remoteVideo.srcObject = remoteStream;
-                    remoteVideo.classList.remove('hidden');
+                    if (remoteVideo.srcObject !== remoteStream) remoteVideo.srcObject = remoteStream;
+                    // Only reveal the video (and hide avatar) once real frames are playing.
+                    remoteVideo.onplaying = () => {
+                        remoteVideo.classList.remove('hidden');
+                        document.getElementById('call-video-vignette').classList.remove('hidden');
+                        document.getElementById('call-center-stage').classList.add('opacity-0', 'pointer-events-none');
+                    };
+                    event.track.onunmute = () => remoteVideo.play().catch(() => {});
                     remoteVideo.play().catch(() => {});
-                    document.getElementById('call-video-vignette').classList.remove('hidden');
-                    document.getElementById('call-center-stage').classList.add('opacity-0', 'pointer-events-none');
                 }
                 applySpeakerRoute();
             };
  
             let disconnectTimer = null;
+            const onUp = () => {
+                clearTimeout(disconnectTimer);
+                clearTimeout(connectTimer);
+                markCallConnected();
+                applySpeakerRoute();
+                // Retry playback in case autoplay was blocked
+                document.getElementById('remote-audio').play().catch(() => {});
+                const rv = document.getElementById('remote-video');
+                if (rv.srcObject) rv.play().catch(() => {});
+            };
+ 
+            pc.oniceconnectionstatechange = () => {
+                const st = pc.iceConnectionState;
+                if (st === 'checking') setCallDiag('Connecting...');
+                if (st === 'connected' || st === 'completed') onUp();
+            };
+ 
             pc.onconnectionstatechange = () => {
                 if (pc.connectionState === 'connected') {
-                    clearTimeout(disconnectTimer);
-                    markCallConnected();
-                    applySpeakerRoute();
+                    onUp();
                 } else if (pc.connectionState === 'disconnected') {
-                    // Often a short network blip: wait before hanging up
                     clearTimeout(disconnectTimer);
                     disconnectTimer = setTimeout(() => {
                         if (callState.pc === pc && pc.connectionState !== 'connected') endCurrentCall(true, 'Connection lost');
@@ -2338,11 +2400,21 @@
                 } else if (pc.connectionState === 'failed') {
                     clearTimeout(disconnectTimer);
                     if (callState.pc === pc) {
-                        showToast('Could not connect the call. Check both internet connections.', 'info');
+                        showToast(gotRelay
+                            ? 'Could not connect the call. Check both internet connections.'
+                            : 'Call blocked by the network (no relay server reachable). Add your own TURN server or try Wi-Fi.', 'info');
                         endCurrentCall(true, 'Connection failed');
                     }
                 }
             };
+ 
+            // If nothing connects within 25s after the answer, give a clear message instead of hanging forever.
+            connectTimer = setTimeout(() => {
+                if (callState.pc === pc && !callState.connectedAt) {
+                    showToast('Call could not connect. The network may be blocking it - try Wi-Fi or add a TURN server.', 'info');
+                    endCurrentCall(true, 'Connection failed');
+                }
+            }, 45000);
         }
  
         function showCallOverlay(peer, mode, direction) {
@@ -2395,6 +2467,7 @@
             if (callState.connectedAt) return;
             callState.connectedAt = Date.now();
             document.getElementById('call-status-text').textContent = 'Connected';
+            document.getElementById('call-timer').textContent = '00:00';
  
             clearInterval(callState.timerInterval);
             callState.timerInterval = setInterval(() => {
@@ -2512,6 +2585,7 @@
             }
  
             document.getElementById('remote-video').srcObject = null;
+            document.getElementById('remote-video').onplaying = null;
             document.getElementById('remote-audio').srcObject = null;
             document.getElementById('local-video').srcObject = null;
  
@@ -2634,3 +2708,4 @@
     </script>
 </body>
 </html>
+ 
