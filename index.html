@@ -444,8 +444,8 @@
     <!-- WEBRTC AUDIO & VIDEO CALL OVERLAY MODAL -->
     <div id="call-modal" class="hidden fixed inset-0 z-[1200] bg-slate-950/95 backdrop-blur-xl flex flex-col justify-between p-6 text-white transition-all">
         <!-- Remote Video Stream (Full background in video mode) -->
-        <video id="remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover z-0"></video>
-        <audio id="remote-audio" autoplay playsinline class="hidden"></audio>
+        <video id="remote-video" autoplay muted playsinline webkit-playsinline class="absolute inset-0 w-full h-full object-cover z-0 opacity-0 pointer-events-none"></video>
+        <audio id="remote-audio" autoplay playsinline style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></audio>
  
         <!-- Dark gradient vignette over video for crisp legibility -->
         <div id="call-video-vignette" class="hidden absolute inset-0 bg-gradient-to-b from-slate-950/70 via-transparent to-slate-950/85 z-10 pointer-events-none"></div>
@@ -478,7 +478,7 @@
  
         <!-- Picture-in-Picture Local Video Preview -->
         <div id="local-video-wrapper" class="hidden fixed top-20 right-4 z-30 w-24 sm:w-32 h-32 sm:h-44 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/40 bg-slate-900">
-            <video id="local-video" autoplay muted playsinline class="w-full h-full object-cover"></video>
+            <video id="local-video" autoplay muted playsinline webkit-playsinline class="w-full h-full object-cover" style="transform:scaleX(-1)"></video>
         </div>
  
         <!-- Bottom Call Controls -->
@@ -618,6 +618,39 @@
             unreadCounts: {},     // { [peerId]: number }
             subscribedTopics: new Set()
         };
+ 
+        // Any tap on the call screen restarts playback (fixes browsers that block autoplay)
+        document.addEventListener('DOMContentLoaded', () => {
+            const cm = document.getElementById('call-modal');
+            if (cm) cm.addEventListener('click', () => kickRemotePlayback());
+        });
+        function kickRemotePlayback() {
+            const ra = document.getElementById('remote-audio');
+            const rv = document.getElementById('remote-video');
+            if (ra && ra.srcObject) ra.play().catch(() => {});
+            if (rv && rv.srcObject) rv.play().catch(() => {});
+        }
+        function revealRemoteVideo() {
+            const rv = document.getElementById('remote-video');
+            if (!rv || !rv.srcObject) return;
+            rv.classList.remove('opacity-0');
+            document.getElementById('call-video-vignette').classList.remove('hidden');
+            document.getElementById('call-center-stage').classList.add('opacity-0', 'pointer-events-none');
+        }
+        // Get microphone (+camera). If the camera fails, still make the call with audio only.
+        async function getCallMedia(mode) {
+            const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+            if (mode !== 'video') return await navigator.mediaDevices.getUserMedia({ audio, video: false });
+            try {
+                return await navigator.mediaDevices.getUserMedia({ audio, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+            } catch (e) {
+                console.warn('Camera failed, trying audio only:', e);
+                showToast('Camera not available - continuing with audio only.', 'info');
+                return await navigator.mediaDevices.getUserMedia({ audio, video: false });
+            }
+        }
+        const earlyCandidates = {};    // ICE candidates that arrive before the offer
+        const endedOffers = new Set(); // offers already handled (stops duplicate ringing)
  
         // WebRTC Call State
         const callState = {
@@ -806,11 +839,6 @@
             } else {
                 setProfileLocationValues(state.currentUser);
             }
-            modal.onclick = () => {
-                document.getElementById('remote-audio').play().catch(() => {});
-                const rv = document.getElementById('remote-video');
-                if (rv.srcObject) rv.play().catch(() => {});
-            };
             modal.classList.remove('hidden');
         }
  
@@ -2094,10 +2122,7 @@
             }
  
             try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-                    video: mode === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false
-                });
+                const stream = await getCallMedia(mode);
  
                 callState.active = true;
                 callState.direction = 'outgoing';
@@ -2105,7 +2130,7 @@
                 callState.peerId = peerId;
                 callState.localStream = stream;
                 callState.micEnabled = true;
-                callState.camEnabled = mode === 'video';
+                callState.camEnabled = stream.getVideoTracks().length > 0;
                 callState.pendingCandidates = [];
                 callState.connectedAt = null;
  
@@ -2161,6 +2186,9 @@
  
                 // Same offer delivered twice (BroadcastChannel + MQTT): ignore the duplicate
                 if (callState.active && callState.peerId === senderId && callState.direction === 'incoming') return;
+                const offerKey = packet.sdp && packet.sdp.sdp ? packet.sdp.sdp.slice(0, 160) : '';
+                if (offerKey && endedOffers.has(offerKey)) return;
+                if (offerKey) { endedOffers.add(offerKey); if (endedOffers.size > 30) endedOffers.delete(endedOffers.values().next().value); }
  
                 // Busy check
                 if (callState.active) {
@@ -2179,7 +2207,8 @@
                 callState.mode = packet.mode === 'video' ? 'video' : 'audio';
                 callState.peerId = senderId;
                 callState.pendingOffer = packet.sdp;
-                callState.pendingCandidates = [];
+                callState.pendingCandidates = earlyCandidates[senderId] || [];
+                delete earlyCandidates[senderId];
                 callState.connectedAt = null;
  
                 showCallOverlay(peer, callState.mode, 'incoming');
@@ -2210,7 +2239,10 @@
                 }
  
             } else if (packet.type === 'ice-candidate') {
-                if (!callState.active || callState.peerId !== senderId) return;
+                if (!callState.active || callState.peerId !== senderId) {
+                    (earlyCandidates[senderId] = earlyCandidates[senderId] || []).push(packet.candidate);
+                    return;
+                }
                 if (callState.pc && callState.pc.remoteDescription) {
                     try {
                         await callState.pc.addIceCandidate(new RTCIceCandidate(packet.candidate));
@@ -2247,34 +2279,34 @@
             const mode = callState.mode;
  
             try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-                    video: mode === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false
-                });
+                const stream = await getCallMedia(mode);
  
                 callState.localStream = stream;
                 callState.micEnabled = true;
-                callState.camEnabled = mode === 'video';
+                callState.camEnabled = stream.getVideoTracks().length > 0;
  
                 document.getElementById('incoming-call-controls').classList.add('hidden');
                 document.getElementById('active-call-controls').classList.remove('hidden');
                 document.getElementById('call-status-text').textContent = 'Connecting...';
  
-                if (mode === 'video') {
+                if (mode === 'video' && stream.getVideoTracks().length) {
                     const localVid = document.getElementById('local-video');
                     localVid.srcObject = stream;
                     document.getElementById('local-video-wrapper').classList.remove('hidden');
                     document.getElementById('btn-toggle-cam').classList.remove('hidden');
+                    localVid.play().catch(() => {});
                 }
+                kickRemotePlayback();
  
                 await ensureIceConfig();
                 setupPeerConnection(peerId);
+ 
+                // Apply the caller's offer FIRST, then attach our tracks to the matching m-lines.
+                await callState.pc.setRemoteDescription(new RTCSessionDescription(callState.pendingOffer));
+                callState.pendingOffer = null;
                 stream.getTracks().forEach(track => {
                     callState.pc.addTrack(track, stream);
                 });
- 
-                await callState.pc.setRemoteDescription(new RTCSessionDescription(callState.pendingOffer));
-                callState.pendingOffer = null;
  
                 for (const cand of callState.pendingCandidates) {
                     try { await callState.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
@@ -2357,16 +2389,20 @@
  
                 if (event.track.kind === 'video') {
                     const remoteVideo = document.getElementById('remote-video');
-                    remoteVideo.muted = true;
+                    remoteVideo.muted = true; // sound comes from the <audio> element
                     if (remoteVideo.srcObject !== remoteStream) remoteVideo.srcObject = remoteStream;
-                    // Only reveal the video (and hide avatar) once real frames are playing.
-                    remoteVideo.onplaying = () => {
-                        remoteVideo.classList.remove('hidden');
-                        document.getElementById('call-video-vignette').classList.remove('hidden');
-                        document.getElementById('call-center-stage').classList.add('opacity-0', 'pointer-events-none');
-                    };
-                    event.track.onunmute = () => remoteVideo.play().catch(() => {});
+                    remoteVideo.onplaying = revealRemoteVideo;
+                    remoteVideo.onloadedmetadata = () => { remoteVideo.play().catch(() => {}); revealRemoteVideo(); };
+                    remoteVideo.onresize = revealRemoteVideo;
+                    event.track.onunmute = () => { remoteVideo.play().catch(() => {}); revealRemoteVideo(); };
                     remoteVideo.play().catch(() => {});
+                    // Safety net: if frames are arriving, show them even if no event fired
+                    let tries = 0;
+                    const t = setInterval(() => {
+                        if (callState.remoteStream !== remoteStream || ++tries > 40) return clearInterval(t);
+                        if (remoteVideo.videoWidth > 0) { revealRemoteVideo(); clearInterval(t); }
+                        else remoteVideo.play().catch(() => {});
+                    }, 500);
                 }
                 applySpeakerRoute();
             };
@@ -2424,7 +2460,7 @@
             document.getElementById('call-type-label').textContent = mode === 'video' ? 'P2P Video Call' : 'P2P Voice Call';
             document.getElementById('call-timer').textContent = '00:00';
  
-            document.getElementById('remote-video').classList.add('hidden');
+            document.getElementById('remote-video').classList.add('opacity-0');
             document.getElementById('call-video-vignette').classList.add('hidden');
             document.getElementById('call-center-stage').classList.remove('opacity-0', 'pointer-events-none');
  
@@ -2432,9 +2468,11 @@
             const camBtn = document.getElementById('btn-toggle-cam');
  
             if (mode === 'video' && callState.localStream) {
-                document.getElementById('local-video').srcObject = callState.localStream;
+                const lv = document.getElementById('local-video');
+                lv.srcObject = callState.localStream;
                 localWrapper.classList.remove('hidden');
                 camBtn.classList.remove('hidden');
+                lv.play().catch(() => {});
             } else {
                 localWrapper.classList.add('hidden');
                 camBtn.classList.add('hidden');
@@ -2585,7 +2623,9 @@
             }
  
             document.getElementById('remote-video').srcObject = null;
-            document.getElementById('remote-video').onplaying = null;
+            const rvEl = document.getElementById('remote-video');
+            rvEl.onplaying = null; rvEl.onloadedmetadata = null; rvEl.onresize = null;
+            rvEl.classList.add('opacity-0');
             document.getElementById('remote-audio').srcObject = null;
             document.getElementById('local-video').srcObject = null;
  
@@ -2708,4 +2748,3 @@
     </script>
 </body>
 </html>
- 
