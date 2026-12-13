@@ -49,7 +49,7 @@
       padding: 10px 16px;
     }
 
-    button, input { font: inherit; }
+    button, input, select { font: inherit; }
 
     button {
       background: var(--ac);
@@ -66,9 +66,23 @@
       color: var(--tx);
     }
 
+    button.btn-win {
+      background: var(--win);
+      color: #111;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+
+    button.btn-loss {
+      background: var(--loss);
+      color: #111;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+
     button.on { outline: 2px solid var(--ac); }
 
-    input {
+    input, select {
       background: #0f1115;
       color: var(--tx);
       border: 1px solid #333;
@@ -88,6 +102,7 @@
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 14px;
+      overflow-x: auto;
     }
 
     .row {
@@ -167,6 +182,7 @@
       padding: 10px 18px;
       border-radius: 8px;
       display: none;
+      z-index: 100;
     }
 
     table {
@@ -175,7 +191,7 @@
     }
 
     td, th {
-      padding: 6px;
+      padding: 8px 6px;
       text-align: left;
       border-bottom: 1px solid var(--border);
       font-size: 14px;
@@ -183,6 +199,17 @@
 
     .win { color: var(--win); }
     .loss { color: var(--loss); }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--border);
+    }
+    .badge.pending { color: var(--ac); }
+    .badge.approved { color: var(--win); }
+    .badge.rejected { color: var(--loss); }
   </style>
 </head>
 <body>
@@ -214,6 +241,7 @@
         <button class="g" data-t="wallet">Wallet</button>
         <button class="g" data-t="profile">Profile</button>
         <button class="g" data-t="hist">History</button>
+        <button class="g hide" id="nav-admin" data-t="admin">Admin</button>
       </nav>
 
       <!-- LOBBY & ACTIVE GAME -->
@@ -259,12 +287,25 @@
         <div class="card">
           <h3>Wallet</h3>
           <p>Balance: <span class="pts" id="bal2"></span> pts</p>
+
+          <div class="row" style="margin-bottom: 10px">
+            <select id="pay-method" style="width: 140px">
+              <option value="bKash">bKash</option>
+              <option value="Nagad">Nagad</option>
+              <option value="Rocket">Rocket</option>
+            </select>
+            <input id="pay-phone" type="tel" placeholder="Phone number (e.g. 017XXXXXXXX)" style="flex: 1; min-width: 170px">
+            <input id="pay-trx" type="text" placeholder="Transaction ID (TrxID)" style="flex: 1; min-width: 170px">
+          </div>
+
           <div class="row">
             <input id="amt" type="number" min="1" placeholder="Points" style="width: 140px">
             <button id="add">Add points</button>
             <button class="g" id="wd">Withdraw</button>
           </div>
+          <p class="mu" style="margin-bottom: 0">Select bKash, Nagad, or Rocket, enter your phone number and Transaction ID (TrxID), then submit.</p>
         </div>
+
         <div class="card">
           <h3>Transactions</h3>
           <div id="txs" class="mu"></div>
@@ -299,6 +340,19 @@
         <div class="card">
           <h3>Game history</h3>
           <div id="hl" class="mu">No games yet</div>
+        </div>
+      </section>
+
+      <!-- ADMIN PANEL -->
+      <section id="t-admin" class="hide">
+        <div class="card">
+          <h3>Wallet Requests (Add / Withdraw)</h3>
+          <div id="admin-reqs" class="mu">Loading...</div>
+        </div>
+
+        <div class="card">
+          <h3>All Users – Add (+) or Deduct (-) Points</h3>
+          <div id="admin-users" class="mu">Loading...</div>
         </div>
       </section>
     </div>
@@ -343,6 +397,9 @@
       measurementId: "G-QQY2W5BS8W"
     };
 
+    // Add your admin email(s) here so only you see the Admin tab
+    const ADMIN_EMAILS = ["mdruhu49@gmail.com"];
+
     const PIECE_SYMBOLS = {
       wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
       bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
@@ -378,6 +435,11 @@
       myGames: []
     };
 
+    function isAdmin(user) {
+      if (!user) return false;
+      return ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || state.profile?.isAdmin === true;
+    }
+
     function showToast(message) {
       const el = $("#toast");
       el.textContent = message;
@@ -412,7 +474,7 @@
     $$("nav button").forEach((btn) => {
       btn.onclick = () => {
         $$("nav button").forEach((b) => b.classList.toggle("on", b === btn));
-        ["play", "wallet", "profile", "hist"].forEach((tab) => {
+        ["play", "wallet", "profile", "hist", "admin"].forEach((tab) => {
           $("#t-" + tab).classList.toggle("hide", tab !== btn.dataset.t);
         });
       };
@@ -436,6 +498,7 @@
           tx.set(usernameRef, { uid: cred.user.uid });
           tx.set(doc(db, "users", cred.user.uid), {
             username,
+            email: cred.user.email || "",
             photo: "",
             balance: 100,
             wins: 0,
@@ -466,6 +529,7 @@
       $("#auth").classList.toggle("hide", loggedIn);
       $("#app").classList.toggle("hide", !loggedIn);
       $("#top").classList.toggle("hide", !loggedIn);
+      $("#nav-admin").classList.toggle("hide", !isAdmin(user));
 
       if (!user) return;
 
@@ -473,6 +537,7 @@
         onSnapshot(doc(db, "users", user.uid), (snap) => {
           if (!snap.exists()) return;
           state.profile = snap.data();
+          $("#nav-admin").classList.toggle("hide", !isAdmin(user));
           renderProfile();
         })
       );
@@ -494,20 +559,29 @@
         )
       );
 
+      // User's own wallet requests & transactions
       state.unsubs.push(
         onSnapshot(
-          query(collection(db, "users", user.uid, "tx"), limit(30)),
+          query(collection(db, "wallet_requests"), where("uid", "==", user.uid)),
           (snap) => {
             const rows = snap.docs
               .map((d) => d.data())
-              .sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0));
+              .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
             $("#txs").innerHTML = rows.length
-              ? "<table>" +
+              ? "<table><tr><th>Type</th><th>Method</th><th>Phone</th><th>TrxID</th><th>Amount</th><th>Status</th><th>Date</th></tr>" +
                 rows
                   .map(
                     (x) =>
-                      `<tr><td>${x.kind}</td><td>${x.amount} pts</td><td class="mu">${formatDateTime(x.at)}</td></tr>`
+                      `<tr>
+                        <td>${x.kind}</td>
+                        <td>${x.method || "-"}</td>
+                        <td>${x.phone || "-"}</td>
+                        <td>${x.trxId || "-"}</td>
+                        <td class="pts">${x.amount} pts</td>
+                        <td><span class="badge ${x.status}">${x.status}</span></td>
+                        <td class="mu">${formatDateTime(x.createdAt)}</td>
+                      </tr>`
                   )
                   .join("") +
                 "</table>"
@@ -515,6 +589,11 @@
           }
         )
       );
+
+      // Admin listeners (all wallet requests & all users)
+      if (isAdmin(user)) {
+        setupAdminListeners();
+      }
     });
 
     // =========================================================================
@@ -550,32 +629,73 @@
     });
 
     // =========================================================================
-    // 5. WALLET
+    // 5. WALLET (WITH bKash / Nagad / Rocket, PHONE & TRANSACTION ID)
     // =========================================================================
     function handleWalletAction(kind) {
       return withErrorToast(async () => {
         const amount = parseInt($("#amt").value, 10);
-        if (!(amount > 0)) throw new Error("Enter points");
+        const method = $("#pay-method").value;
+        const phone = $("#pay-phone").value.trim();
+        const trxId = $("#pay-trx").value.trim();
+
+        if (!(amount > 0)) throw new Error("Enter valid points");
+        if (!method) throw new Error("Select bKash, Nagad, or Rocket");
+        if (!/^01\d{9}$/.test(phone) && phone.length < 7) {
+          throw new Error("Enter a valid phone number");
+        }
+        if (kind === "add" && !trxId) {
+          throw new Error("Enter Transaction ID (TrxID)");
+        }
 
         await runTransaction(db, async (tx) => {
           const userRef = doc(db, "users", state.user.uid);
-          const balance = (await tx.get(userRef)).data().balance;
-          if (kind === "withdraw" && amount > balance) {
-            throw new Error("Not enough points");
+          const userSnap = await tx.get(userRef);
+          const userData = userSnap.data();
+
+          // For withdrawals, reserve/deduct balance immediately so user can't double-spend
+          if (kind === "withdraw") {
+            if (amount > userData.balance) {
+              throw new Error("Not enough points");
+            }
+            tx.update(userRef, {
+              balance: userData.balance - amount
+            });
           }
 
-          tx.update(userRef, {
-            balance: kind === "add" ? balance + amount : balance - amount
+          // Save full request to central database collection `wallet_requests`
+          const reqRef = doc(collection(db, "wallet_requests"));
+          tx.set(reqRef, {
+            uid: state.user.uid,
+            username: userData.username || "",
+            email: userData.email || "",
+            kind, // "add" or "withdraw"
+            method, // "bKash", "Nagad", or "Rocket"
+            phone,
+            trxId: trxId || "-",
+            amount,
+            status: "pending",
+            createdAt: serverTimestamp()
           });
+
+          // Also keep user subcollection log
           tx.set(doc(collection(db, "users", state.user.uid, "tx")), {
             kind,
+            method,
+            phone,
+            trxId: trxId || "-",
             amount,
+            status: "pending",
             at: serverTimestamp()
           });
         });
 
         $("#amt").value = "";
-        showToast("Done");
+        $("#pay-trx").value = "";
+        showToast(
+          kind === "add"
+            ? `Add request (${method}) submitted for approval`
+            : `Withdraw request (${method}) submitted`
+        );
       });
     }
 
@@ -583,7 +703,151 @@
     $("#wd").onclick = handleWalletAction("withdraw");
 
     // =========================================================================
-    // 6. LOBBY & MATCHMAKING
+    // 6. ADMIN PANEL (VIEW ALL DATA & ADD + / - POINTS)
+    // =========================================================================
+    function setupAdminListeners() {
+      // 1. Listen to all wallet requests
+      state.unsubs.push(
+        onSnapshot(query(collection(db, "wallet_requests"), limit(100)), (snap) => {
+          const reqs = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+          if (!reqs.length) {
+            $("#admin-reqs").innerHTML = "No requests yet";
+            return;
+          }
+
+          $("#admin-reqs").innerHTML =
+            "<table><tr><th>User</th><th>Type</th><th>Method</th><th>Phone</th><th>TrxID</th><th>Points</th><th>Status</th><th>Action</th></tr>" +
+            reqs
+              .map((r) => {
+                const actions =
+                  r.status === "pending"
+                    ? `<button class="btn-win" data-approve="${r.id}">Approve</button>
+                       <button class="btn-loss" data-reject="${r.id}">Reject</button>`
+                    : `<span class="mu">Done</span>`;
+                return `<tr>
+                  <td><b>${r.username || r.uid.slice(0, 6)}</b></td>
+                  <td>${r.kind}</td>
+                  <td>${r.method}</td>
+                  <td>${r.phone}</td>
+                  <td>${r.trxId || "-"}</td>
+                  <td class="pts">${r.amount}</td>
+                  <td><span class="badge ${r.status}">${r.status}</span></td>
+                  <td><div class="row" style="gap:4px">${actions}</div></td>
+                </tr>`;
+              })
+              .join("") +
+            "</table>";
+
+          $("#admin-reqs").querySelectorAll("[data-approve]").forEach((btn) => {
+            btn.onclick = () => processWalletRequest(btn.dataset.approve, "approved");
+          });
+          $("#admin-reqs").querySelectorAll("[data-reject]").forEach((btn) => {
+            btn.onclick = () => processWalletRequest(btn.dataset.reject, "rejected");
+          });
+        })
+      );
+
+      // 2. Listen to all users for manual + / - points
+      state.unsubs.push(
+        onSnapshot(query(collection(db, "users"), limit(100)), (snap) => {
+          const users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (!users.length) {
+            $("#admin-users").innerHTML = "No users found";
+            return;
+          }
+
+          $("#admin-users").innerHTML =
+            "<table><tr><th>Username</th><th>Balance</th><th>Adjust Points (+ / -)</th></tr>" +
+            users
+              .map(
+                (u) => `<tr>
+                  <td><b>${u.username}</b><br><span class="mu" style="font-size:12px">${u.email || u.id}</span></td>
+                  <td class="pts">${u.balance} pts</td>
+                  <td>
+                    <div class="row" style="gap:6px">
+                      <input type="number" min="1" placeholder="Pts" id="adj-${u.id}" style="width:85px; padding:5px 8px">
+                      <button class="btn-win" data-plus="${u.id}">+ Add</button>
+                      <button class="btn-loss" data-minus="${u.id}">- Sub</button>
+                    </div>
+                  </td>
+                </tr>`
+              )
+              .join("") +
+            "</table>";
+
+          $("#admin-users").querySelectorAll("[data-plus]").forEach((btn) => {
+            btn.onclick = () => adjustUserPoints(btn.dataset.plus, 1);
+          });
+          $("#admin-users").querySelectorAll("[data-minus]").forEach((btn) => {
+            btn.onclick = () => adjustUserPoints(btn.dataset.minus, -1);
+          });
+        })
+      );
+    }
+
+    const adjustUserPoints = withErrorToast(async (uid, sign) => {
+      const input = document.getElementById(`adj-${uid}`);
+      const pts = parseInt(input.value, 10);
+      if (!(pts > 0)) throw new Error("Enter points amount");
+
+      await runTransaction(db, async (tx) => {
+        const userRef = doc(db, "users", uid);
+        const snap = await tx.get(userRef);
+        if (!snap.exists()) throw new Error("User not found");
+
+        const currentBal = snap.data().balance || 0;
+        const newBal = currentBal + sign * pts;
+        if (newBal < 0) throw new Error("Balance cannot go below 0");
+
+        tx.update(userRef, { balance: newBal });
+        tx.set(doc(collection(db, "users", uid, "tx")), {
+          kind: sign > 0 ? "admin_add" : "admin_deduct",
+          amount: pts,
+          at: serverTimestamp()
+        });
+      });
+
+      input.value = "";
+      showToast(sign > 0 ? `Added +${pts} pts` : `Deducted -${pts} pts`);
+    });
+
+    const processWalletRequest = withErrorToast(async (reqId, decision) => {
+      await runTransaction(db, async (tx) => {
+        const reqRef = doc(db, "wallet_requests", reqId);
+        const reqSnap = await tx.get(reqRef);
+        if (!reqSnap.exists()) throw new Error("Request not found");
+
+        const req = reqSnap.data();
+        if (req.status !== "pending") throw new Error("Already processed");
+
+        const userRef = doc(db, "users", req.uid);
+        const userSnap = await tx.get(userRef);
+        const balance = userSnap.data().balance || 0;
+
+        // If deposit ("add") is approved -> add points to user balance
+        if (req.kind === "add" && decision === "approved") {
+          tx.update(userRef, { balance: balance + req.amount });
+        }
+
+        // If withdrawal ("withdraw") is rejected -> refund held points back to user
+        if (req.kind === "withdraw" && decision === "rejected") {
+          tx.update(userRef, { balance: balance + req.amount });
+        }
+
+        tx.update(reqRef, {
+          status: decision,
+          processedAt: serverTimestamp()
+        });
+      });
+
+      showToast(`Request ${decision}`);
+    });
+
+    // =========================================================================
+    // 7. LOBBY & MATCHMAKING
     // =========================================================================
     $("#create").onclick = withErrorToast(async () => {
       const stake = parseInt($("#stake").value, 10);
@@ -721,7 +985,7 @@
     }
 
     // =========================================================================
-    // 7. CHESS GAMEPLAY & SETTLEMENT
+    // 8. CHESS GAMEPLAY & SETTLEMENT
     // =========================================================================
     function openGame(id) {
       leaveGame();
