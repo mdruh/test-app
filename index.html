@@ -139,9 +139,10 @@
     #board {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
-      width: min(100%, 480px);
+      width: min(100%, 560px);
       aspect-ratio: 1;
-      margin: 10px auto;
+      margin: 14px auto 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.28);
       border-radius: 6px;
       overflow: hidden;
     }
@@ -244,8 +245,26 @@
         <button class="g hide" id="nav-admin" data-t="admin">Admin</button>
       </nav>
 
-      <!-- LOBBY & ACTIVE GAME -->
+      <!-- MAIN CHESS HOME: profile above the board, game controls below -->
       <section id="t-play">
+        <div class="card" id="home-profile">
+          <div class="row">
+            <img id="home-av" class="av" alt="Profile photo">
+            <div style="min-width:0">
+              <b id="home-name">Player</b>
+              <div class="mu">Your chess profile</div>
+              <div class="pts"><span id="home-balance">0</span> points</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row sp">
+            <h3 style="margin:0">Chess board</h3>
+            <span class="badge">Live board</span>
+          </div>
+          <div id="board"></div>
+          <p class="mu" id="board-note" style="text-align:center;margin-bottom:0">Create or join a game below to play.</p>
+        </div>
         <div id="lobby">
           <div class="card">
             <h3>Create a game</h3>
@@ -273,7 +292,6 @@
             <button class="g" id="leave">← Lobby</button>
           </div>
           <div class="mu" id="gw"></div>
-          <div id="board"></div>
           <div class="row sp">
             <span id="gs"></span>
             <button id="resign" class="g">Resign</button>
@@ -282,33 +300,19 @@
         </div>
       </section>
 
-      <!-- WALLET -->
+      <!-- SIMPLE POINTS WALLET -->
       <section id="t-wallet" class="hide">
         <div class="card">
-          <h3>Wallet</h3>
-          <p>Balance: <span class="pts" id="bal2"></span> pts</p>
-
-          <div class="row" style="margin-bottom: 10px">
-            <select id="pay-method" style="width: 140px">
-              <option value="bKash">bKash</option>
-              <option value="Nagad">Nagad</option>
-              <option value="Rocket">Rocket</option>
-            </select>
-            <input id="pay-phone" type="tel" placeholder="Phone number (e.g. 017XXXXXXXX)" style="flex: 1; min-width: 170px">
-            <input id="pay-trx" type="text" placeholder="Transaction ID (TrxID)" style="flex: 1; min-width: 170px">
+          <h3>Points wallet</h3>
+          <p class="mu">Available balance</p>
+          <p class="pts" style="font-size:28px;margin-top:0"><span id="bal2"></span> pts</p>
+          <label for="amt">Points amount</label>
+          <div class="row" style="margin-top:8px">
+            <input id="amt" type="number" min="1" step="1" placeholder="Enter points" style="flex:1;min-width:130px">
+            <button id="add">＋ Add points</button>
+            <button class="g" id="wd">− Withdraw</button>
           </div>
-
-          <div class="row">
-            <input id="amt" type="number" min="1" placeholder="Points" style="width: 140px">
-            <button id="add">Add points</button>
-            <button class="g" id="wd">Withdraw</button>
-          </div>
-          <p class="mu" style="margin-bottom: 0">Select bKash, Nagad, or Rocket, enter your phone number and Transaction ID (TrxID), then submit.</p>
-        </div>
-
-        <div class="card">
-          <h3>Transactions</h3>
-          <div id="txs" class="mu"></div>
+          <p class="mu" style="margin-bottom:0">Requests are sent to the admin for approval. Your balance updates after approval.</p>
         </div>
       </section>
 
@@ -532,6 +536,7 @@
       $("#nav-admin").classList.toggle("hide", !isAdmin(user));
 
       if (!user) return;
+      renderPreviewBoard();
 
       state.unsubs.push(
         onSnapshot(doc(db, "users", user.uid), (snap) => {
@@ -559,37 +564,6 @@
         )
       );
 
-      // User's own wallet requests & transactions
-      state.unsubs.push(
-        onSnapshot(
-          query(collection(db, "wallet_requests"), where("uid", "==", user.uid)),
-          (snap) => {
-            const rows = snap.docs
-              .map((d) => d.data())
-              .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-            $("#txs").innerHTML = rows.length
-              ? "<table><tr><th>Type</th><th>Method</th><th>Phone</th><th>TrxID</th><th>Amount</th><th>Status</th><th>Date</th></tr>" +
-                rows
-                  .map(
-                    (x) =>
-                      `<tr>
-                        <td>${x.kind}</td>
-                        <td>${x.method || "-"}</td>
-                        <td>${x.phone || "-"}</td>
-                        <td>${x.trxId || "-"}</td>
-                        <td class="pts">${x.amount} pts</td>
-                        <td><span class="badge ${x.status}">${x.status}</span></td>
-                        <td class="mu">${formatDateTime(x.createdAt)}</td>
-                      </tr>`
-                  )
-                  .join("") +
-                "</table>"
-              : "None";
-          }
-        )
-      );
-
       // Admin listeners (all wallet requests & all users)
       if (isAdmin(user)) {
         setupAdminListeners();
@@ -604,6 +578,9 @@
       $("#bal").textContent = $("#bal2").textContent = p.balance;
       $("#pn").textContent = p.username;
       $("#av").src = p.photo || DEFAULT_AVATAR;
+      $("#home-name").textContent = p.username || "Player";
+      $("#home-av").src = p.photo || DEFAULT_AVATAR;
+      $("#home-balance").textContent = p.balance || 0;
       $("#sg").textContent = p.wins + p.losses + p.draws;
       $("#sw").textContent = p.wins;
       $("#sl").textContent = p.losses;
@@ -629,73 +606,38 @@
     });
 
     // =========================================================================
-    // 5. WALLET (WITH bKash / Nagad / Rocket, PHONE & TRANSACTION ID)
+    // 5. POINTS ADD / WITHDRAW REQUESTS
     // =========================================================================
     function handleWalletAction(kind) {
       return withErrorToast(async () => {
-        const amount = parseInt($("#amt").value, 10);
-        const method = $("#pay-method").value;
-        const phone = $("#pay-phone").value.trim();
-        const trxId = $("#pay-trx").value.trim();
-
-        if (!(amount > 0)) throw new Error("Enter valid points");
-        if (!method) throw new Error("Select bKash, Nagad, or Rocket");
-        if (!/^01\d{9}$/.test(phone) && phone.length < 7) {
-          throw new Error("Enter a valid phone number");
-        }
-        if (kind === "add" && !trxId) {
-          throw new Error("Enter Transaction ID (TrxID)");
+        const amount = Number.parseInt($("#amt").value, 10);
+        if (!Number.isSafeInteger(amount) || amount <= 0) {
+          throw new Error("Enter a valid whole-number points amount");
         }
 
         await runTransaction(db, async (tx) => {
           const userRef = doc(db, "users", state.user.uid);
           const userSnap = await tx.get(userRef);
+          if (!userSnap.exists()) throw new Error("User profile not found");
           const userData = userSnap.data();
-
-          // For withdrawals, reserve/deduct balance immediately so user can't double-spend
-          if (kind === "withdraw") {
-            if (amount > userData.balance) {
-              throw new Error("Not enough points");
-            }
-            tx.update(userRef, {
-              balance: userData.balance - amount
-            });
+          if (kind === "withdraw" && amount > (userData.balance || 0)) {
+            throw new Error("Not enough points");
           }
-
-          // Save full request to central database collection `wallet_requests`
           const reqRef = doc(collection(db, "wallet_requests"));
           tx.set(reqRef, {
             uid: state.user.uid,
             username: userData.username || "",
-            email: userData.email || "",
-            kind, // "add" or "withdraw"
-            method, // "bKash", "Nagad", or "Rocket"
-            phone,
-            trxId: trxId || "-",
+            kind,
             amount,
             status: "pending",
             createdAt: serverTimestamp()
           });
-
-          // Also keep user subcollection log
-          tx.set(doc(collection(db, "users", state.user.uid, "tx")), {
-            kind,
-            method,
-            phone,
-            trxId: trxId || "-",
-            amount,
-            status: "pending",
-            at: serverTimestamp()
-          });
         });
 
         $("#amt").value = "";
-        $("#pay-trx").value = "";
-        showToast(
-          kind === "add"
-            ? `Add request (${method}) submitted for approval`
-            : `Withdraw request (${method}) submitted`
-        );
+        showToast(kind === "add"
+          ? "Add points request sent to admin"
+          : "Withdraw request sent to admin");
       });
     }
 
@@ -719,7 +661,7 @@
           }
 
           $("#admin-reqs").innerHTML =
-            "<table><tr><th>User</th><th>Type</th><th>Method</th><th>Phone</th><th>TrxID</th><th>Points</th><th>Status</th><th>Action</th></tr>" +
+            "<table><tr><th>User</th><th>Request</th><th>Points</th><th>Status</th><th>Action</th></tr>" +
             reqs
               .map((r) => {
                 const actions =
@@ -729,10 +671,7 @@
                     : `<span class="mu">Done</span>`;
                 return `<tr>
                   <td><b>${r.username || r.uid.slice(0, 6)}</b></td>
-                  <td>${r.kind}</td>
-                  <td>${r.method}</td>
-                  <td>${r.phone}</td>
-                  <td>${r.trxId || "-"}</td>
+                  <td>${r.kind === "add" ? "Add points" : "Withdraw"}</td>
                   <td class="pts">${r.amount}</td>
                   <td><span class="badge ${r.status}">${r.status}</span></td>
                   <td><div class="row" style="gap:4px">${actions}</div></td>
@@ -803,11 +742,6 @@
         if (newBal < 0) throw new Error("Balance cannot go below 0");
 
         tx.update(userRef, { balance: newBal });
-        tx.set(doc(collection(db, "users", uid, "tx")), {
-          kind: sign > 0 ? "admin_add" : "admin_deduct",
-          amount: pts,
-          at: serverTimestamp()
-        });
       });
 
       input.value = "";
@@ -827,14 +761,13 @@
         const userSnap = await tx.get(userRef);
         const balance = userSnap.data().balance || 0;
 
-        // If deposit ("add") is approved -> add points to user balance
-        if (req.kind === "add" && decision === "approved") {
-          tx.update(userRef, { balance: balance + req.amount });
-        }
-
-        // If withdrawal ("withdraw") is rejected -> refund held points back to user
-        if (req.kind === "withdraw" && decision === "rejected") {
-          tx.update(userRef, { balance: balance + req.amount });
+        if (decision === "approved") {
+          if (req.kind === "add") {
+            tx.update(userRef, { balance: balance + req.amount });
+          } else if (req.kind === "withdraw") {
+            if (req.amount > balance) throw new Error("User no longer has enough points");
+            tx.update(userRef, { balance: balance - req.amount });
+          }
         }
 
         tx.update(reqRef, {
@@ -992,6 +925,7 @@
       state.gameId = id;
       $("#lobby").classList.add("hide");
       $("#game").classList.remove("hide");
+      $("#board-note").textContent = "Game in progress — select your piece and destination.";
 
       state.gameUnsub = onSnapshot(doc(db, "games", id), (snap) => {
         if (!snap.exists()) {
@@ -1013,6 +947,8 @@
       state.selectedSq = null;
       $("#game").classList.add("hide");
       $("#lobby").classList.remove("hide");
+      $("#board-note").textContent = "Create or join a game below to play.";
+      if (state.user) renderPreviewBoard();
     }
 
     $("#leave").onclick = leaveGame;
@@ -1024,6 +960,20 @@
       if (g.white === uid) return "w";
       if (g.black === uid) return "b";
       return null;
+    }
+
+    function renderPreviewBoard() {
+      const preview = new Chess();
+      const grid = preview.board();
+      let html = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = grid[r][c];
+          const classes = ["sq", (r + c) % 2 ? "d" : "l", piece ? piece.color : ""].filter(Boolean).join(" ");
+          html += `<div class="${classes}">${piece ? PIECE_SYMBOLS[piece.color + piece.type] : ""}</div>`;
+        }
+      }
+      $("#board").innerHTML = html;
     }
 
     function renderBoard() {
