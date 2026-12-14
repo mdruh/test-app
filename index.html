@@ -4,105 +4,239 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Rwein – Online Chess</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #14161b;
-      --card: #1e222a;
-      --tx: #e8eaf0;
-      --mu: #8b92a3;
-      --ac: #e0b25a;
-      --lt: #ebecd0;
-      --dk: #739552;
-      --border: #2d3340;
-      --win: #5fd38d;
-      --loss: #ff6b6b;
+      --bg: #0c0e12;
+      --bg-elev: #13161d;
+      --card: #171b24;
+      --card-2: #1d222e;
+      --tx: #f1f3f8;
+      --mu: #8a93a6;
+      --ac: #e5b85c;
+      --ac-dark: #b9892f;
+      --ac-glow: rgba(229, 184, 92, 0.16);
+      --lt: #ecd9b0;
+      --dk: #9e7449;
+      --border: #262c3a;
+      --win: #4ade80;
+      --win-bg: rgba(74, 222, 128, 0.12);
+      --loss: #f87171;
+      --loss-bg: rgba(248, 113, 113, 0.12);
+      --pend: #fbbf24;
+      --pend-bg: rgba(251, 191, 36, 0.12);
+      --radius: 16px;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: system-ui, sans-serif;
-      background: var(--bg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #181d28 0%, var(--bg) 55%);
       color: var(--tx);
+      min-height: 100vh;
     }
 
+    /* TOP HEADER */
     header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 16px;
-      background: var(--card);
+      padding: 12px 18px;
+      background: rgba(15, 18, 24, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
 
     .logo {
-      font-size: 22px;
-      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 800;
       color: var(--ac);
-      letter-spacing: 1px;
+      letter-spacing: 1.5px;
     }
 
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--tx);
+    }
+
+    .top-av {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--ac);
+    }
+
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(229, 184, 92, 0.12);
+      border: 1px solid rgba(229, 184, 92, 0.35);
+      color: var(--ac);
+      font-size: 13px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .icon-btn {
+      background: var(--card-2);
+      color: var(--mu);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--tx);
+      border-color: var(--ac);
+    }
+
+    /* NAVIGATION TABS */
     nav {
       display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      padding: 10px 16px;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 10px 16px 0;
+      max-width: 780px;
+      margin: 0 auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+
+    nav::-webkit-scrollbar { display: none; }
+
+    nav button {
+      background: transparent;
+      color: var(--mu);
+      border: 0;
+      border-bottom: 2.5px solid transparent;
+      border-radius: 0;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+
+    nav button:hover {
+      color: var(--tx);
+    }
+
+    nav button.on {
+      color: var(--ac);
+      border-bottom-color: var(--ac);
     }
 
     button, input, select { font: inherit; }
 
     button {
-      background: var(--ac);
-      color: #222;
+      background: linear-gradient(135deg, #f0c76e 0%, #d49f3d 100%);
+      color: #14120e;
       border: 0;
-      border-radius: 8px;
-      padding: 8px 14px;
+      border-radius: 11px;
+      padding: 10px 16px;
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:hover {
+      box-shadow: 0 4px 16px rgba(229, 184, 92, 0.25);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
     }
 
     button.g {
-      background: var(--border);
+      background: var(--card-2);
       color: var(--tx);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    button.g:hover {
+      border-color: #424c63;
+      background: #232938;
     }
 
     button.btn-win {
       background: var(--win);
-      color: #111;
-      padding: 5px 10px;
-      font-size: 13px;
+      color: #0b160e;
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
     }
 
     button.btn-loss {
       background: var(--loss);
-      color: #111;
-      padding: 5px 10px;
-      font-size: 13px;
+      color: #190b0b;
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
     }
 
-    button.on { outline: 2px solid var(--ac); }
-
     input, select {
-      background: #0f1115;
+      background: #0e1117;
       color: var(--tx);
-      border: 1px solid #333;
-      border-radius: 8px;
-      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
       width: 100%;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px var(--ac-glow);
     }
 
     main {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
-      padding: 0 16px 40px;
+      padding: 16px 16px 56px;
     }
 
     .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-      overflow-x: auto;
+      background: linear-gradient(180deg, var(--card) 0%, #131720 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
 
     .row {
@@ -113,37 +247,345 @@
     }
 
     .sp { justify-content: space-between; }
-    .mu { color: var(--mu); font-size: 14px; }
+    .mu { color: var(--mu); font-size: 13.5px; }
     .pts { color: var(--ac); font-weight: 700; }
 
+    /* WALLET HERO CARD */
+    .wallet-hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #1b202c 0%, #12151e 65%, #1d1a14 100%);
+      border: 1px solid rgba(229, 184, 92, 0.28);
+    }
+
+    .wallet-watermark {
+      position: absolute;
+      right: -6px;
+      top: 6px;
+      width: 155px;
+      height: 155px;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    .wallet-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--tx);
+      margin-bottom: 10px;
+    }
+
+    .wallet-balance-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .wallet-balance-num {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--ac);
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.1;
+    }
+
+    .wallet-balance-unit {
+      font-size: 18px;
+      font-weight: 700;
+      color: #c8a252;
+    }
+
+    .wallet-usd {
+      font-size: 12.5px;
+      color: var(--mu);
+      margin-top: 4px;
+      margin-bottom: 16px;
+    }
+
+    .amount-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0c0f15;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px 6px 12px;
+      margin-bottom: 12px;
+    }
+
+    .amount-box:focus-within {
+      border-color: var(--ac);
+      box-shadow: 0 0 0 3px var(--ac-glow);
+    }
+
+    .amount-box input {
+      border: 0;
+      background: transparent;
+      padding: 6px 0;
+      box-shadow: none !important;
+      font-weight: 600;
+      font-size: 15px;
+      min-width: 90px;
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .chip {
+      background: #1b202b;
+      color: var(--tx);
+      border: 1px solid #2c3446;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--ac);
+      color: var(--ac);
+      background: rgba(229, 184, 92, 0.1);
+    }
+
+    .wallet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .wallet-actions button {
+      padding: 12px;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* WALLET REQUESTS FEED */
+    .req-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pills {
+      display: inline-flex;
+      background: #0d1016;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .filter-pill {
+      background: transparent;
+      color: var(--mu);
+      border: 0;
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: none;
+    }
+
+    .filter-pill:hover {
+      color: var(--tx);
+      transform: none;
+      box-shadow: none;
+    }
+
+    .filter-pill.active {
+      background: var(--card-2);
+      color: var(--tx);
+      border: 1px solid #343d52;
+    }
+
+    .req-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .req-item {
+      background: #11151d;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 14px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+      animation: slideIn 0.25s ease-out;
+    }
+
+    .req-item:hover {
+      border-color: #364056;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .req-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .req-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--tx);
+    }
+
+    .req-amt-pos {
+      color: var(--win);
+      font-weight: 700;
+      font-size: 13.5px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .req-amt-neg {
+      color: var(--loss);
+      font-weight: 700;
+      font-size: 13.5px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .req-mid-top {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--tx);
+    }
+
+    .req-time {
+      font-size: 12px;
+      color: var(--mu);
+      margin-top: 2px;
+    }
+
+    .req-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .req-ref {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--mu);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .status-pill.pending {
+      background: var(--pend-bg);
+      color: var(--pend);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .status-pill.approved {
+      background: var(--win-bg);
+      color: var(--win);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+    }
+
+    .status-pill.rejected {
+      background: var(--loss-bg);
+      color: var(--loss);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+    }
+
+    .req-progress {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: #1e2433;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 55%;
+      background: linear-gradient(90deg, var(--ac), #fde047);
+      border-radius: 99px;
+      animation: pulseBar 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulseBar {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    /* PROFILE & BOARD */
     .av {
-      width: 72px;
-      height: 72px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       object-fit: cover;
-      background: #333;
+      background: #232836;
+      border: 2px solid var(--ac);
     }
 
     .stats {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 10px;
       text-align: center;
+    }
+
+    .stat-box {
+      background: #11151d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 6px;
     }
 
     .stats b {
       display: block;
       font-size: 22px;
+      color: var(--tx);
+      margin-bottom: 2px;
     }
 
     #board {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
-      width: min(100%, 560px);
+      width: min(100%, 540px);
       aspect-ratio: 1;
-      margin: 14px auto 6px;
-      box-shadow: 0 8px 24px rgba(0,0,0,.28);
-      border-radius: 6px;
+      margin: 14px auto 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border: 2px solid #353d50;
+      border-radius: 10px;
       overflow: hidden;
     }
 
@@ -151,50 +593,43 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(26px, 8.2vw, 48px);
-      line-height: 1;
+      font-size: clamp(24px, 8vw, 44px);
       cursor: pointer;
       user-select: none;
       position: relative;
+      transition: background-color 0.12s ease;
     }
 
     .sq.l { background: var(--lt); }
     .sq.d { background: var(--dk); }
-    .sq.s { background: #f5f682; }
+    .sq.s { background: #f6e27a; }
 
     .sq.m::after {
       content: "";
       width: 28%;
       height: 28%;
       border-radius: 50%;
-      background: rgba(0, 0, 0, .22);
+      background: rgba(0, 0, 0, 0.32);
       position: absolute;
     }
 
-    .sq.w {
-      color: #ffffff;
-      -webkit-text-stroke: 1.5px #1f241d;
-      paint-order: stroke fill;
-      filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.28));
-    }
-
-    .sq.b {
-      color: #1c1e1b;
-      -webkit-text-stroke: 0.6px #111;
-      paint-order: stroke fill;
-      filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, 0.22));
-    }
-
-    .hide { display: none; }
+    .sq.w { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+    .sq.b { color: #141414; }
+    .hide { display: none !important; }
 
     #toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 22px;
       left: 50%;
       transform: translateX(-50%);
-      background: #000;
-      padding: 10px 18px;
-      border-radius: 8px;
+      background: #1b202c;
+      color: var(--tx);
+      border: 1px solid var(--ac);
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
       display: none;
       z-index: 100;
     }
@@ -205,897 +640,162 @@
     }
 
     td, th {
-      padding: 8px 6px;
+      padding: 10px 8px;
       text-align: left;
       border-bottom: 1px solid var(--border);
-      font-size: 14px;
+      font-size: 13.5px;
     }
 
-    .win { color: var(--win); }
-    .loss { color: var(--loss); }
+    th {
+      color: var(--mu);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .win { color: var(--win); font-weight: 600; }
+    .loss { color: var(--loss); font-weight: 600; }
+
     .badge {
       display: inline-block;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      background: var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--card-2);
+      border: 1px solid var(--border);
     }
-    .badge.pending { color: var(--ac); }
-    .badge.approved { color: var(--win); }
-    .badge.rejected { color: var(--loss); }
+    .badge.pending { color: var(--pend); border-color: rgba(251, 191, 36, 0.3); }
+    .badge.approved { color: var(--win); border-color: rgba(74, 222, 128, 0.3); }
+    .badge.rejected { color: var(--loss); border-color: rgba(248, 113, 113, 0.3); }
+
+    @media (max-width: 560px) {
+      .top-user span { display: none; }
+      .amount-box { flex-wrap: wrap; }
+      .quick-chips { width: 100%; justify-content: space-between; }
+      .chip { flex: 1; text-align: center; }
+      .req-grid { grid-template-columns: 1fr auto; }
+      .req-mid { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+    }
   </style>
 </head>
 <body>
   <header>
     <span class="logo">♞ RWEIN</span>
-    <span id="top" class="hide">
-      <span class="pts" id="bal"></span> pts
-      <button class="g" id="out">Logout</button>
-    </span>
+    <div id="top" class="top-right hide">
+      <div class="top-user">
+        <img id="top-av" class="top-av" alt="">
+        <span id="top-name">Player</span>
+      </div>
+      <span class="top-pill">🪙 <span id="bal">0</span> pts</span>
+      <button class="icon-btn" id="out" title="Logout" aria-label="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </button>
+    </div>
   </header>
 
+  <!-- AUTH -->
   <main>
-    <!-- AUTH -->
-    <section id="auth" class="card" style="margin-top: 20px">
-      <h3>Welcome to Rwein</h3>
-      <p><input id="un" placeholder="Username (sign up only)"></p>
-      <p><input id="em" type="email" placeholder="Email"></p>
-      <p><input id="pw" type="password" placeholder="Password (6+ chars)"></p>
-      <div class="row">
-        <button id="login">Log in</button>
-        <button class="g" id="signup">Sign up (+100 free pts)</button>
+    <section id="auth" class="card" style="max-width: 440px; margin: 36px auto;">
+      <div style="text-align:center; margin-bottom: 18px;">
+        <div style="font-size: 38px; color: var(--ac); margin-bottom: 4px;">♞</div>
+        <h2 style="margin: 0 0 6px;">Welcome to Rwein</h2>
+        <p class="mu" style="margin: 0;">Play real-time stakes chess &amp; manage your digital points</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <input id="un" placeholder="Username (sign up only)">
+        <input id="em" type="email" placeholder="Email address">
+        <input id="pw" type="password" placeholder="Password (6+ characters)">
+        <div class="row" style="margin-top:4px;">
+          <button id="login" style="flex:1;">Log in</button>
+          <button class="g" id="signup" style="flex:1;">Sign up (+100 pts)</button>
+        </div>
       </div>
     </section>
+  </main>
 
-    <!-- APP -->
-    <div id="app" class="hide">
-      <nav>
-        <button class="g on" data-t="play">Play</button>
-        <button class="g" data-t="wallet">Wallet</button>
-        <button class="g" data-t="profile">Profile</button>
-        <button class="g" data-t="hist">History</button>
-        <button class="g hide" id="nav-admin" data-t="admin">Admin</button>
-      </nav>
+  <!-- APP -->
+  <div id="app" class="hide">
+    <nav>
+      <button class="on" data-t="play">♟ Play</button>
+      <button data-t="wallet">💳 Wallet</button>
+      <button data-t="profile">👤 Profile</button>
+      <button data-t="hist">🕘 History</button>
+      <button class="hide" id="nav-admin" data-t="admin">⚙ Admin</button>
+    </nav>
 
-      <!-- MAIN CHESS HOME: profile above the board, game controls below -->
+    <main>
+      <!-- PLAY TAB -->
       <section id="t-play">
         <div class="card" id="home-profile">
-          <div class="row">
-            <img id="home-av" class="av" alt="Profile photo">
-            <div style="min-width:0">
-              <b id="home-name">Player</b>
-              <div class="mu">Your chess profile</div>
-              <div class="pts"><span id="home-balance">0</span> points</div>
+          <div class="row sp">
+            <div class="row">
+              <img id="home-av" class="av" alt="Profile photo">
+              <div style="min-width:0">
+                <b id="home-name" style="font-size:16px;">Player</b>
+                <div class="mu">Active Arena Player</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="pts" style="font-size:18px; font-family:'JetBrains Mono', monospace;"><span id="home-balance">0</span> pts</div>
+              <div class="mu" style="font-size:12px;">Available stake</div>
             </div>
           </div>
         </div>
+
         <div class="card">
           <div class="row sp">
-            <h3 style="margin:0">Chess board</h3>
-            <span class="badge">Live board</span>
+            <h3 style="margin:0">Chess Arena</h3>
+            <span class="badge approved">● Live Board</span>
           </div>
           <div id="board"></div>
-          <p class="mu" id="board-note" style="text-align:center;margin-bottom:0">Create or join a game below to play.</p>
+          <p class="mu" id="board-note" style="text-align:center;margin-bottom:0">Create or join a match below to begin playing.</p>
         </div>
+
         <div id="lobby">
           <div class="card">
-            <h3>Create a game</h3>
+            <h3 style="margin-top:0">Create a Match</h3>
             <div class="row">
-              <input id="stake" type="number" min="0" value="10" style="width: 120px">
-              <span class="mu">points stake (0 = friendly)</span>
-              <button id="create">Create</button>
+              <input id="stake" type="number" min="0" value="10" style="width: 130px">
+              <span class="mu" style="flex:1;">points stake (0 = friendly)</span>
+              <button id="create">+ Create Match</button>
             </div>
           </div>
 
           <div class="card">
-            <h3>Open games</h3>
+            <h3 style="margin-top:0">Open Matches</h3>
             <div id="open" class="mu">None yet</div>
           </div>
 
           <div class="card">
-            <h3>My active games</h3>
+            <h3 style="margin-top:0">My Active Games</h3>
             <div id="active" class="mu">None</div>
           </div>
         </div>
 
         <div id="game" class="hide card">
-          <div class="row sp">
-            <b id="gb"></b>
+          <div class="row sp" style="margin-bottom:8px;">
+            <b id="gb" style="font-size:16px;"></b>
             <button class="g" id="leave">← Lobby</button>
           </div>
-          <div class="mu" id="gw"></div>
+          <div class="mu" id="gw" style="margin-bottom:10px;"></div>
           <div class="row sp">
-            <span id="gs"></span>
-            <button id="resign" class="g">Resign</button>
+            <span id="gs" style="font-weight:700; color:var(--ac);"></span>
+            <button id="resign" class="btn-loss">Resign Match</button>
           </div>
-          <p class="mu" id="pgn"></p>
+          <p class="mu" id="pgn" style="font-family:'JetBrains Mono', monospace; font-size:12px; margin-bottom:0;"></p>
         </div>
       </section>
 
-      <!-- SIMPLE POINTS WALLET -->
+      <!-- WALLET TAB -->
       <section id="t-wallet" class="hide">
-        <div class="card">
-          <h3>Points wallet</h3>
-          <p class="mu">Available balance</p>
-          <p class="pts" style="font-size:28px;margin-top:0"><span id="bal2"></span> pts</p>
-          <label for="amt">Points amount</label>
-          <div class="row" style="margin-top:8px">
-            <input id="amt" type="number" min="1" step="1" placeholder="Enter points" style="flex:1;min-width:130px">
-            <button id="add">＋ Add points</button>
-            <button class="g" id="wd">− Withdraw</button>
-          </div>
-          <p class="mu" style="margin-bottom:0">Requests are sent to the admin for approval. Your balance updates after approval.</p>
-        </div>
-      </section>
-
-      <!-- PROFILE -->
-      <section id="t-profile" class="hide">
-        <div class="card">
-          <div class="row">
-            <img id="av" class="av" alt="">
-            <div>
-              <h2 id="pn" style="margin: 0"></h2>
-              <label class="mu" style="cursor: pointer; text-decoration: underline">
-                Change photo
-                <input id="ph" type="file" accept="image/*" class="hide">
-              </label>
-            </div>
-          </div>
-          <hr style="border-color: var(--border)">
-          <div class="stats">
-            <div><b id="sg">0</b>Games</div>
-            <div><b id="sw">0</b>Wins</div>
-            <div><b id="sl">0</b>Losses</div>
-            <div><b id="sd">0</b>Draws</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- HISTORY -->
-      <section id="t-hist" class="hide">
-        <div class="card">
-          <h3>Game history</h3>
-          <div id="hl" class="mu">No games yet</div>
-        </div>
-      </section>
-
-      <!-- ADMIN PANEL -->
-      <section id="t-admin" class="hide">
-        <div class="card">
-          <h3>Wallet Requests (Add / Withdraw)</h3>
-          <div id="admin-reqs" class="mu">Loading...</div>
-        </div>
-
-        <div class="card">
-          <h3>All Users – Add (+) or Deduct (-) Points</h3>
-          <div id="admin-users" class="mu">Loading...</div>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <div id="toast"></div>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getAuth,
-      onAuthStateChanged,
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword,
-      signOut
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      collection,
-      query,
-      where,
-      onSnapshot,
-      updateDoc,
-      runTransaction,
-      serverTimestamp,
-      limit
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // =========================================================================
-    // 1. CONFIGURATION & CONSTANTS
-    // =========================================================================
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyD8_07P9MhKM28O6uf-dCNrm-Gn739ID4Y",
-      authDomain: "my-app-78639.firebaseapp.com",
-      databaseURL: "https://my-app-78639-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "my-app-78639",
-      storageBucket: "my-app-78639.firebasestorage.app",
-      messagingSenderId: "465201338318",
-      appId: "1:465201338318:web:23206209728d475e883d9f",
-      measurementId: "G-QQY2W5BS8W"
-    };
-
-    // Add your admin email(s) here so only you see the Admin tab
-    const ADMIN_EMAILS = ["mdruhu49@gmail.com"];
-
-    const PIECE_SYMBOLS = {
-      wk: "♚", wq: "♛", wr: "♜", wb: "♝", wn: "♞", wp: "♟",
-      bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
-    };
-
-    const DEFAULT_AVATAR =
-      "data:image/svg+xml," +
-      encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72">' +
-        '<rect width="72" height="72" fill="#333"/>' +
-        '<text x="36" y="50" font-size="40" text-anchor="middle" fill="#e0b25a">♞</text></svg>'
-      );
-
-    const app = initializeApp(FIREBASE_CONFIG);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    // =========================================================================
-    // 2. STATE & HELPERS
-    // =========================================================================
-    const $ = (selector) => document.querySelector(selector);
-    const $$ = (selector) => document.querySelectorAll(selector);
-
-    const state = {
-      user: null,
-      profile: null,
-      unsubs: [],
-      gameId: null,
-      game: null,
-      gameUnsub: null,
-      chess: new Chess(),
-      selectedSq: null,
-      myGames: []
-    };
-
-    function isAdmin(user) {
-      if (!user) return false;
-      return ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || state.profile?.isAdmin === true;
-    }
-
-    function showToast(message) {
-      const el = $("#toast");
-      el.textContent = message;
-      el.style.display = "block";
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        el.style.display = "none";
-      }, 3000);
-    }
-
-    function withErrorToast(fn) {
-      return async (...args) => {
-        try {
-          await fn(...args);
-        } catch (err) {
-          showToast(err.message);
-        }
-      };
-    }
-
-    function formatDate(timestamp) {
-      return timestamp ? new Date(timestamp.seconds * 1000).toLocaleDateString() : "";
-    }
-
-    function formatDateTime(timestamp) {
-      return timestamp ? new Date(timestamp.seconds * 1000).toLocaleString() : "";
-    }
-
-    // =========================================================================
-    // 3. NAVIGATION & AUTH
-    // =========================================================================
-    $$("nav button").forEach((btn) => {
-      btn.onclick = () => {
-        $$("nav button").forEach((b) => b.classList.toggle("on", b === btn));
-        ["play", "wallet", "profile", "hist", "admin"].forEach((tab) => {
-          $("#t-" + tab).classList.toggle("hide", tab !== btn.dataset.t);
-        });
-      };
-    });
-
-    $("#signup").onclick = withErrorToast(async () => {
-      const username = $("#un").value.trim();
-      if (!/^\w{3,16}$/.test(username)) {
-        throw new Error("Username: 3-16 letters, numbers or _");
-      }
-
-      const cred = await createUserWithEmailAndPassword(auth, $("#em").value, $("#pw").value);
-      try {
-        await runTransaction(db, async (tx) => {
-          const usernameRef = doc(db, "usernames", username.toLowerCase());
-          const usernameSnap = await tx.get(usernameRef);
-          if (usernameSnap.exists()) {
-            throw new Error("Username already taken");
-          }
-
-          tx.set(usernameRef, { uid: cred.user.uid });
-          tx.set(doc(db, "users", cred.user.uid), {
-            username,
-            email: cred.user.email || "",
-            photo: "",
-            balance: 100,
-            wins: 0,
-            losses: 0,
-            draws: 0,
-            createdAt: serverTimestamp()
-          });
-        });
-      } catch (err) {
-        await cred.user.delete();
-        throw err;
-      }
-    });
-
-    $("#login").onclick = withErrorToast(() =>
-      signInWithEmailAndPassword(auth, $("#em").value, $("#pw").value)
-    );
-
-    $("#out").onclick = () => signOut(auth);
-
-    onAuthStateChanged(auth, (user) => {
-      state.unsubs.forEach((unsub) => unsub());
-      state.unsubs = [];
-      state.user = user;
-      leaveGame();
-
-      const loggedIn = Boolean(user);
-      $("#auth").classList.toggle("hide", loggedIn);
-      $("#app").classList.toggle("hide", !loggedIn);
-      $("#top").classList.toggle("hide", !loggedIn);
-      $("#nav-admin").classList.toggle("hide", !isAdmin(user));
-
-      if (!user) return;
-      renderPreviewBoard();
-
-      state.unsubs.push(
-        onSnapshot(doc(db, "users", user.uid), (snap) => {
-          if (!snap.exists()) return;
-          state.profile = snap.data();
-          $("#nav-admin").classList.toggle("hide", !isAdmin(user));
-          renderProfile();
-        })
-      );
-
-      state.unsubs.push(
-        onSnapshot(
-          query(collection(db, "games"), where("status", "==", "open")),
-          (snap) => renderOpenGames(snap.docs)
-        )
-      );
-
-      state.unsubs.push(
-        onSnapshot(
-          query(collection(db, "games"), where("players", "array-contains", user.uid)),
-          (snap) => {
-            state.myGames = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-            renderMyGames();
-          }
-        )
-      );
-
-      // Admin listeners (all wallet requests & all users)
-      if (isAdmin(user)) {
-        setupAdminListeners();
-      }
-    });
-
-    // =========================================================================
-    // 4. PROFILE
-    // =========================================================================
-    function renderProfile() {
-      const p = state.profile;
-      $("#bal").textContent = $("#bal2").textContent = p.balance;
-      $("#pn").textContent = p.username;
-      $("#av").src = p.photo || DEFAULT_AVATAR;
-      $("#home-name").textContent = p.username || "Player";
-      $("#home-av").src = p.photo || DEFAULT_AVATAR;
-      $("#home-balance").textContent = p.balance || 0;
-      $("#sg").textContent = p.wins + p.losses + p.draws;
-      $("#sw").textContent = p.wins;
-      $("#sl").textContent = p.losses;
-      $("#sd").textContent = p.draws;
-    }
-
-    $("#ph").onchange = withErrorToast(async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const img = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 160;
-      const size = Math.min(img.width, img.height);
-      canvas
-        .getContext("2d")
-        .drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 160, 160);
-
-      await updateDoc(doc(db, "users", state.user.uid), {
-        photo: canvas.toDataURL("image/jpeg", 0.8)
-      });
-      showToast("Photo updated");
-    });
-
-    // =========================================================================
-    // 5. POINTS ADD / WITHDRAW REQUESTS
-    // =========================================================================
-    function handleWalletAction(kind) {
-      return withErrorToast(async () => {
-        const amount = Number.parseInt($("#amt").value, 10);
-        if (!Number.isSafeInteger(amount) || amount <= 0) {
-          throw new Error("Enter a valid whole-number points amount");
-        }
-
-        await runTransaction(db, async (tx) => {
-          const userRef = doc(db, "users", state.user.uid);
-          const userSnap = await tx.get(userRef);
-          if (!userSnap.exists()) throw new Error("User profile not found");
-          const userData = userSnap.data();
-          if (kind === "withdraw" && amount > (userData.balance || 0)) {
-            throw new Error("Not enough points");
-          }
-          const reqRef = doc(collection(db, "wallet_requests"));
-          tx.set(reqRef, {
-            uid: state.user.uid,
-            username: userData.username || "",
-            kind,
-            amount,
-            status: "pending",
-            createdAt: serverTimestamp()
-          });
-        });
-
-        $("#amt").value = "";
-        showToast(kind === "add"
-          ? "Add points request sent to admin"
-          : "Withdraw request sent to admin");
-      });
-    }
-
-    $("#add").onclick = handleWalletAction("add");
-    $("#wd").onclick = handleWalletAction("withdraw");
-
-    // =========================================================================
-    // 6. ADMIN PANEL (VIEW ALL DATA & ADD + / - POINTS)
-    // =========================================================================
-    function setupAdminListeners() {
-      // 1. Listen to all wallet requests
-      state.unsubs.push(
-        onSnapshot(query(collection(db, "wallet_requests"), limit(100)), (snap) => {
-          const reqs = snap.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-          if (!reqs.length) {
-            $("#admin-reqs").innerHTML = "No requests yet";
-            return;
-          }
-
-          $("#admin-reqs").innerHTML =
-            "<table><tr><th>User</th><th>Request</th><th>Points</th><th>Status</th><th>Action</th></tr>" +
-            reqs
-              .map((r) => {
-                const actions =
-                  r.status === "pending"
-                    ? `<button class="btn-win" data-approve="${r.id}">Approve</button>
-                       <button class="btn-loss" data-reject="${r.id}">Reject</button>`
-                    : `<span class="mu">Done</span>`;
-                return `<tr>
-                  <td><b>${r.username || r.uid.slice(0, 6)}</b></td>
-                  <td>${r.kind === "add" ? "Add points" : "Withdraw"}</td>
-                  <td class="pts">${r.amount}</td>
-                  <td><span class="badge ${r.status}">${r.status}</span></td>
-                  <td><div class="row" style="gap:4px">${actions}</div></td>
-                </tr>`;
-              })
-              .join("") +
-            "</table>";
-
-          $("#admin-reqs").querySelectorAll("[data-approve]").forEach((btn) => {
-            btn.onclick = () => processWalletRequest(btn.dataset.approve, "approved");
-          });
-          $("#admin-reqs").querySelectorAll("[data-reject]").forEach((btn) => {
-            btn.onclick = () => processWalletRequest(btn.dataset.reject, "rejected");
-          });
-        })
-      );
-
-      // 2. Listen to all users for manual + / - points
-      state.unsubs.push(
-        onSnapshot(query(collection(db, "users"), limit(100)), (snap) => {
-          const users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          if (!users.length) {
-            $("#admin-users").innerHTML = "No users found";
-            return;
-          }
-
-          $("#admin-users").innerHTML =
-            "<table><tr><th>Username</th><th>Balance</th><th>Adjust Points (+ / -)</th></tr>" +
-            users
-              .map(
-                (u) => `<tr>
-                  <td><b>${u.username}</b><br><span class="mu" style="font-size:12px">${u.email || u.id}</span></td>
-                  <td class="pts">${u.balance} pts</td>
-                  <td>
-                    <div class="row" style="gap:6px">
-                      <input type="number" min="1" placeholder="Pts" id="adj-${u.id}" style="width:85px; padding:5px 8px">
-                      <button class="btn-win" data-plus="${u.id}">+ Add</button>
-                      <button class="btn-loss" data-minus="${u.id}">- Sub</button>
-                    </div>
-                  </td>
-                </tr>`
-              )
-              .join("") +
-            "</table>";
-
-          $("#admin-users").querySelectorAll("[data-plus]").forEach((btn) => {
-            btn.onclick = () => adjustUserPoints(btn.dataset.plus, 1);
-          });
-          $("#admin-users").querySelectorAll("[data-minus]").forEach((btn) => {
-            btn.onclick = () => adjustUserPoints(btn.dataset.minus, -1);
-          });
-        })
-      );
-    }
-
-    const adjustUserPoints = withErrorToast(async (uid, sign) => {
-      const input = document.getElementById(`adj-${uid}`);
-      const pts = parseInt(input.value, 10);
-      if (!(pts > 0)) throw new Error("Enter points amount");
-
-      await runTransaction(db, async (tx) => {
-        const userRef = doc(db, "users", uid);
-        const snap = await tx.get(userRef);
-        if (!snap.exists()) throw new Error("User not found");
-
-        const currentBal = snap.data().balance || 0;
-        const newBal = currentBal + sign * pts;
-        if (newBal < 0) throw new Error("Balance cannot go below 0");
-
-        tx.update(userRef, { balance: newBal });
-      });
-
-      input.value = "";
-      showToast(sign > 0 ? `Added +${pts} pts` : `Deducted -${pts} pts`);
-    });
-
-    const processWalletRequest = withErrorToast(async (reqId, decision) => {
-      await runTransaction(db, async (tx) => {
-        const reqRef = doc(db, "wallet_requests", reqId);
-        const reqSnap = await tx.get(reqRef);
-        if (!reqSnap.exists()) throw new Error("Request not found");
-
-        const req = reqSnap.data();
-        if (req.status !== "pending") throw new Error("Already processed");
-
-        const userRef = doc(db, "users", req.uid);
-        const userSnap = await tx.get(userRef);
-        const balance = userSnap.data().balance || 0;
-
-        if (decision === "approved") {
-          if (req.kind === "add") {
-            tx.update(userRef, { balance: balance + req.amount });
-          } else if (req.kind === "withdraw") {
-            if (req.amount > balance) throw new Error("User no longer has enough points");
-            tx.update(userRef, { balance: balance - req.amount });
-          }
-        }
-
-        tx.update(reqRef, {
-          status: decision,
-          processedAt: serverTimestamp()
-        });
-      });
-
-      showToast(`Request ${decision}`);
-    });
-
-    // =========================================================================
-    // 7. LOBBY & MATCHMAKING
-    // =========================================================================
-    $("#create").onclick = withErrorToast(async () => {
-      const stake = parseInt($("#stake").value, 10);
-      if (!(stake >= 0)) throw new Error("Invalid stake");
-
-      const gameRef = doc(collection(db, "games"));
-      await runTransaction(db, async (tx) => {
-        const userRef = doc(db, "users", state.user.uid);
-        const balance = (await tx.get(userRef)).data().balance;
-        if (balance < stake) throw new Error("Not enough points");
-
-        tx.update(userRef, { balance: balance - stake });
-        tx.set(gameRef, {
-          white: state.user.uid,
-          whiteName: state.profile.username,
-          black: null,
-          blackName: "",
-          players: [state.user.uid],
-          stake,
-          status: "open",
-          fen: new Chess().fen(),
-          pgn: "",
-          result: null,
-          createdAt: serverTimestamp()
-        });
-      });
-
-      showToast("Game created – waiting for opponent");
-    });
-
-    const joinGame = withErrorToast(async (id) => {
-      await runTransaction(db, async (tx) => {
-        const gameRef = doc(db, "games", id);
-        const game = (await tx.get(gameRef)).data();
-        const userRef = doc(db, "users", state.user.uid);
-        const balance = (await tx.get(userRef)).data().balance;
-
-        if (game.status !== "open") throw new Error("Game no longer open");
-        if (game.white === state.user.uid) throw new Error("Your own game");
-        if (balance < game.stake) throw new Error("Not enough points");
-
-        tx.update(userRef, { balance: balance - game.stake });
-        tx.update(gameRef, {
-          black: state.user.uid,
-          blackName: state.profile.username,
-          players: [game.white, state.user.uid],
-          status: "active"
-        });
-      });
-
-      openGame(id);
-    });
-
-    const cancelGame = withErrorToast(async (id) => {
-      await runTransaction(db, async (tx) => {
-        const gameRef = doc(db, "games", id);
-        const game = (await tx.get(gameRef)).data();
-        const whiteRef = doc(db, "users", game.white);
-        const whiteUser = (await tx.get(whiteRef)).data();
-
-        if (game.status !== "open") throw new Error("Already started");
-        tx.update(whiteRef, { balance: whiteUser.balance + game.stake });
-        tx.delete(gameRef);
-      });
-    });
-
-    function renderOpenGames(docs) {
-      const games = docs.map((d) => ({ id: d.id, ...d.data() }));
-      if (!games.length) {
-        $("#open").innerHTML = "None yet";
-        return;
-      }
-
-      $("#open").innerHTML =
-        "<table>" +
-        games
-          .map((g) => {
-            const actionBtn =
-              g.white === state.user.uid
-                ? `<button class="g" data-cancel="${g.id}">Cancel</button>`
-                : `<button data-join="${g.id}">Join</button>`;
-            return `<tr><td>${g.whiteName}</td><td class="pts">${g.stake} pts</td><td>${actionBtn}</td></tr>`;
-          })
-          .join("") +
-        "</table>";
-
-      $("#open").querySelectorAll("[data-join]").forEach((btn) => {
-        btn.onclick = () => joinGame(btn.dataset.join);
-      });
-      $("#open").querySelectorAll("[data-cancel]").forEach((btn) => {
-        btn.onclick = () => cancelGame(btn.dataset.cancel);
-      });
-    }
-
-    function renderMyGames() {
-      const active = state.myGames.filter((g) => g.status === "active");
-      if (!active.length) {
-        $("#active").innerHTML = "None";
-      } else {
-        $("#active").innerHTML =
-          "<table>" +
-          active
-            .map(
-              (g) =>
-                `<tr><td>${g.whiteName} vs ${g.blackName}</td><td class="pts">${g.stake} pts</td><td><button data-open="${g.id}">Open</button></td></tr>`
-            )
-            .join("") +
-          "</table>";
-
-        $("#active").querySelectorAll("[data-open]").forEach((btn) => {
-          btn.onclick = () => openGame(btn.dataset.open);
-        });
-      }
-
-      const history = state.myGames
-        .filter((g) => g.status === "done")
-        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-      $("#hl").innerHTML = history.length
-        ? "<table><tr><th>Opponent</th><th>Result</th><th>Points</th><th>Date</th></tr>" +
-          history
-            .map((g) => {
-              const isWhite = g.white === state.user.uid;
-              const opponent = isWhite ? g.blackName : g.whiteName;
-              const won = g.result === (isWhite ? "w" : "b");
-              const draw = g.result === "d";
-              const cls = draw ? "" : won ? "win" : "loss";
-              const label = draw ? "Draw" : won ? "Won" : "Lost";
-              const ptsDelta = draw ? "±0" : won ? `+${g.stake}` : `-${g.stake}`;
-              return `<tr><td>${opponent}</td><td class="${cls}">${label}</td><td class="${cls}">${ptsDelta}</td><td class="mu">${formatDate(g.createdAt)}</td></tr>`;
-            })
-            .join("") +
-          "</table>"
-        : "No games yet";
-    }
-
-    // =========================================================================
-    // 8. CHESS GAMEPLAY & SETTLEMENT
-    // =========================================================================
-    function openGame(id) {
-      leaveGame();
-      state.gameId = id;
-      $("#lobby").classList.add("hide");
-      $("#game").classList.remove("hide");
-      $("#board-note").textContent = "Game in progress — select your piece and destination.";
-
-      state.gameUnsub = onSnapshot(doc(db, "games", id), (snap) => {
-        if (!snap.exists()) {
-          leaveGame();
-          return;
-        }
-        state.game = snap.data();
-        state.chess.load(state.game.fen);
-        state.selectedSq = null;
-        renderBoard();
-      });
-    }
-
-    function leaveGame() {
-      if (state.gameUnsub) state.gameUnsub();
-      state.gameUnsub = null;
-      state.gameId = null;
-      state.game = null;
-      state.selectedSq = null;
-      $("#game").classList.add("hide");
-      $("#lobby").classList.remove("hide");
-      $("#board-note").textContent = "Create or join a game below to play.";
-      if (state.user) renderPreviewBoard();
-    }
-
-    $("#leave").onclick = leaveGame;
-
-    function getMyColor() {
-      const g = state.game;
-      const uid = state.user?.uid;
-      if (!g || !uid) return null;
-      if (g.white === uid) return "w";
-      if (g.black === uid) return "b";
-      return null;
-    }
-
-    function renderPreviewBoard() {
-      const preview = new Chess();
-      const grid = preview.board();
-      let html = "";
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const piece = grid[r][c];
-          const classes = ["sq", (r + c) % 2 ? "d" : "l", piece ? piece.color : ""].filter(Boolean).join(" ");
-          html += `<div class="${classes}">${piece ? PIECE_SYMBOLS[piece.color + piece.type] : ""}</div>`;
-        }
-      }
-      $("#board").innerHTML = html;
-    }
-
-    function renderBoard() {
-      const g = state.game;
-      const myColor = getMyColor();
-      const flip = myColor === "b";
-      const grid = state.chess.board();
-      const legalTargets = state.selectedSq
-        ? state.chess.moves({ square: state.selectedSq, verbose: true }).map((m) => m.to)
-        : [];
-
-      let html = "";
-      for (let i = 0; i < 8; i++) {
-        for (let j = 0; j < 8; j++) {
-          const r = flip ? 7 - i : i;
-          const c = flip ? 7 - j : j;
-          const sq = "abcdefgh"[c] + (8 - r);
-          const piece = grid[r][c];
-          const classes = [
-            "sq",
-            (r + c) % 2 ? "d" : "l",
-            piece ? piece.color : "",
-            sq === state.selectedSq ? "s" : "",
-            legalTargets.includes(sq) ? "m" : ""
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          html += `<div class="${classes}" data-sq="${sq}">${piece ? PIECE_SYMBOLS[piece.color + piece.type] : ""}</div>`;
-        }
-      }
-
-      $("#board").innerHTML = html;
-      $("#gb").textContent = `${g.whiteName} ♔ vs ♚ ${g.blackName || "…"}`;
-      $("#gw").innerHTML = `Stake: <span class="pts">${g.stake}</span> pts each · Winner takes <span class="pts">${g.stake * 2}</span>`;
-      $("#pgn").textContent = g.pgn;
-
-      if (g.status === "open") {
-        $("#gs").textContent = "Waiting for opponent…";
-      } else if (g.status === "done") {
-        $("#gs").textContent = { w: "White wins", b: "Black wins", d: "Draw" }[g.result];
-      } else {
-        const turnText = state.chess.turn() === myColor ? "Your move" : "Opponent’s move";
-        const checkText = state.chess.in_check() ? " · Check!" : "";
-        $("#gs").textContent = turnText + checkText;
-      }
-
-      $("#resign").classList.toggle("hide", g.status !== "active" || !myColor);
-    }
-
-    $("#board").onclick = withErrorToast(async (e) => {
-      const sq = e.target.dataset.sq;
-      const g = state.game;
-      if (!sq || !g || g.status !== "active") return;
-
-      const myColor = getMyColor();
-      if (!myColor || state.chess.turn() !== myColor) return;
-
-      if (state.selectedSq) {
-        const move = state.chess.move({ from: state.selectedSq, to: sq, promotion: "q" });
-        if (move) {
-          await updateDoc(doc(db, "games", state.gameId), {
-            fen: state.chess.fen(),
-            pgn: state.chess.pgn()
-          });
-          if (state.chess.game_over()) {
-            await finishGame(state.gameId, state.chess.in_checkmate() ? myColor : "d");
-          }
-          return;
-        }
-      }
-
-      const piece = state.chess.get(sq);
-      state.selectedSq = piece && piece.color === myColor ? sq : null;
-      renderBoard();
-    });
-
-    $("#resign").onclick = withErrorToast(async () => {
-      if (confirm("Resign and lose your stake?")) {
-        await finishGame(state.gameId, getMyColor() === "w" ? "b" : "w");
-      }
-    });
-
-    async function finishGame(id, result) {
-      await runTransaction(db, async (tx) => {
-        const gameRef = doc(db, "games", id);
-        const game = (await tx.get(gameRef)).data();
-        if (game.status === "done") return;
-
-        const whiteRef = doc(db, "users", game.white);
-        const blackRef = doc(db, "users", game.black);
-        const whiteUser = (await tx.get(whiteRef)).data();
-        const blackUser = (await tx.get(blackRef)).data();
-        const stake = game.stake;
-
-        tx.update(gameRef, { status: "done", result });
-
-        if (result === "d") {
-          tx.update(whiteRef, { balance: whiteUser.balance + stake, draws: whiteUser.draws + 1 });
-          tx.update(blackRef, { balance: blackUser.balance + stake, draws: blackUser.draws + 1 });
-        } else if (result === "w") {
-          tx.update(whiteRef, { balance: whiteUser.balance + 2 * stake, wins: whiteUser.wins + 1 });
-          tx.update(blackRef, { losses: blackUser.losses + 1 });
-        } else {
-          tx.update(blackRef, { balance: blackUser.balance + 2 * stake, wins: blackUser.wins + 1 });
-          tx.update(whiteRef, { losses: whiteUser.losses + 1 });
-        }
-      });
-    }
-  </script>
-</body>
-</html>
+        <!-- WALLET CARD -->
+        <div class="card wallet-hero">
+          <!-- Subtle Chess Pieces Watermark -->
+          <svg class="wallet-watermark" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M80 14V2
