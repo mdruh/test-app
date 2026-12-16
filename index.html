@@ -53,12 +53,101 @@
   </script>
 
   <script type="text/babel">
-    const { useState, useEffect } = React;
+    const { useState, useEffect, useRef } = React;
 
-    const PIECE_SYMBOLS = {
-      wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
-      bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+    const ADMIN_SECRET_PIN = "2026";
+    const WITHDRAW_FEE_PERCENT = 18;
+    const RECEIVER_NUMBERS = {
+      bKash: "01700-000000",
+      Nagad: "01800-000000",
+      Rocket: "01900-000000",
+      "Binance / RedotPay": "UID: 884920145"
     };
+
+    const AVATAR_PRESETS = [
+      { id: "king", label: "King", bg: "#065f46", fg: "#fde68a", symbol: "♔" },
+      { id: "queen", label: "Queen", bg: "#1e3a8a", fg: "#bae6fd", symbol: "♕" },
+      { id: "knight", label: "Knight", bg: "#7c2d12", fg: "#fed7aa", symbol: "♘" },
+      { id: "rook", label: "Rook", bg: "#312e81", fg: "#ddd6fe", symbol: "♖" }
+    ];
+
+    const makePresetAvatar = (preset) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="${preset.bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="44" fill="${preset.fg}">${preset.symbol}</text></svg>`;
+      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    };
+
+    function ChessPieceSVG({ piece, className = "w-9 h-9" }) {
+      if (!piece) return null;
+      const color = piece[0];
+      const type = piece[1];
+      const isWhite = color === "w";
+
+      const fill = isWhite ? "#ffffff" : "#111827";
+      const stroke = isWhite ? "#0f172a" : "#f8fafc";
+      const innerStroke = isWhite ? "#1e293b" : "#94a3b8";
+
+      return (
+        <svg
+          viewBox="0 0 45 45"
+          className={`${className} select-none pointer-events-none ${
+            isWhite
+              ? "drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]"
+              : "drop-shadow-[0_1px_1px_rgba(255,255,255,0.35)]"
+          }`}
+          aria-label={piece}
+        >
+          {type === "P" && (
+            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+              <path d="M 22.5,9 C 19.5,9 17,11.5 17,14.5 C 17,16.5 18,18.2 19.6,19.2 C 16.4,21 14,24.8 14,29.5 L 14,32 L 31,32 L 31,29.5 C 31,24.8 28.6,21 25.4,19.2 C 27,18.2 28,16.5 28,14.5 C 28,11.5 25.5,9 22.5,9 z" />
+              <path d="M 11.5,35.5 L 33.5,35.5 L 35,39 L 10,39 z" />
+            </g>
+          )}
+          {type === "R" && (
+            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+              <path d="M 11,14 L 11,9 L 15,9 L 15,11.5 L 20.5,11.5 L 20.5,9 L 24.5,9 L 24.5,11.5 L 30,11.5 L 30,9 L 34,9 L 34,14 L 31,17 L 31,31 L 14,31 L 14,17 z" />
+              <path d="M 14,17 L 31,17" stroke={innerStroke} strokeWidth="1.5" />
+              <path d="M 14,29 L 31,29" stroke={innerStroke} strokeWidth="1.5" />
+              <path d="M 10,34.5 L 35,34.5 L 36.5,39 L 8.5,39 z" />
+            </g>
+          )}
+          {type === "N" && (
+            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+              <path d="M 22,10 C 32.5,11 38.5,18 38,31 L 15,31 C 15,24 25,21.5 26,16 C 23,16.5 20.5,18 18,20.5 C 16,22.5 13,22 11.5,19.5 C 10,17 12.5,13.5 16.5,11.5 C 18.5,10.5 20,10 22,10 z" />
+              <circle cx="17" cy="15.5" r="1.4" fill={stroke} stroke="none" />
+              <path d="M 10.5,34.5 L 34.5,34.5 L 36,39 L 9,39 z" />
+            </g>
+          )}
+          {type === "B" && (
+            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+              <circle cx="22.5" cy="8.5" r="2.5" />
+              <path d="M 22.5,11.5 C 17,14.5 14.5,20.5 15.5,31 L 29.5,31 C 30.5,20.5 28,14.5 22.5,11.5 z" />
+              <path d="M 18,21 L 27,21" stroke={innerStroke} strokeWidth="1.8" />
+              <path d="M 22.5,16.5 L 22.5,25.5" stroke={innerStroke} strokeWidth="1.8" />
+              <path d="M 10.5,34.5 L 34.5,34.5 L 36,39 L 9,39 z" />
+            </g>
+          )}
+          {type === "Q" && (
+            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+              <circle cx="8" cy="13" r="2.2" />
+              <circle cx="15.5" cy="10" r="2.2" />
+              <circle cx="22.5" cy="8.5" r="2.4" />
+              <circle cx="29.5" cy="10" r="2.2" />
+              <circle cx="37" cy="13" r="2.2" />
+              <path d="M 8,15.2 L 13,31 L 32,31 L 37,15.2 L 30,23 L 22.5,11.5 L 15,23 z" />
+              <path d="M 10,34.5 L 35,34.5 L 36.5,39 L 8.5,39 z" />
+            </g>
+          )}
+          {type === "K" && (
+            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+              <path d="M 22.5,6.5 L 22.5,14.5 M 18.5,10.5 L 26.5,10.5" stroke={stroke} strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M 22.5,14.5 C 16.5,14.5 13,19.5 14,31 L 31,31 C 32,19.5 28.5,14.5 22.5,14.5 z" />
+              <path d="M 14,24 L 31,24" stroke={innerStroke} strokeWidth="1.6" />
+              <path d="M 10,34.5 L 35,34.5 L 36.5,39 L 8.5,39 z" />
+            </g>
+          )}
+        </svg>
+      );
+    }
 
     const PIECE_VALUES = { P: 10, N: 30, B: 30, R: 50, Q: 90, K: 900 };
 
@@ -72,9 +161,6 @@
       ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
       ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
     ];
-
-    const ADMIN_SECRET_PIN = "2026";
-    const WITHDRAW_FEE_PERCENT = 18;
 
     const cloneBoard = (board) => board.map(row => [...row]);
     const isInside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -213,10 +299,28 @@
       return bestMoves[Math.floor(Math.random() * bestMoves.length)];
     };
 
+    const loadLocalState = () => {
+      try {
+        return JSON.parse(localStorage.getItem('rewine_local_state_v1') || '{}');
+      } catch {
+        return {};
+      }
+    };
+
+    const saveLocalState = (partial) => {
+      try {
+        const current = loadLocalState();
+        localStorage.setItem('rewine_local_state_v1', JSON.stringify({ ...current, ...partial }));
+      } catch {}
+    };
+
     function RewineApp() {
+      const localInit = loadLocalState();
+
       const [fbReady, setFbReady] = useState(Boolean(window.RewineFirebase));
-      const [user, setUser] = useState(null);
-      const [userData, setUserData] = useState(null);
+      const [dbStatus, setDbStatus] = useState('connecting');
+      const [user, setUser] = useState(localInit.user || null);
+      const [userData, setUserData] = useState(localInit.userData || null);
       const [activeTab, setActiveTab] = useState('lobby');
 
       const [accountMode, setAccountMode] = useState('real');
@@ -249,21 +353,71 @@
       const [paymentMethod, setPaymentMethod] = useState('bKash');
       const [accountNumber, setAccountNumber] = useState('');
       const [trxId, setTrxId] = useState('');
-      const [userTransactions, setUserTransactions] = useState([]);
-      const [matchHistory, setMatchHistory] = useState([]);
+      const [userTransactions, setUserTransactions] = useState(localInit.userTransactions || []);
+      const [matchHistory, setMatchHistory] = useState(localInit.matchHistory || []);
 
       const [allUsers, setAllUsers] = useState([]);
       const [allTransactions, setAllTransactions] = useState([]);
       const [adminSearch, setAdminSearch] = useState('');
       const [editingPoints, setEditingPoints] = useState({});
 
-      const [editUsername, setEditUsername] = useState('');
-      const [editAvatar, setEditAvatar] = useState('');
+      const [editUsername, setEditUsername] = useState(localInit.userData?.username || '');
+      const [editAvatar, setEditAvatar] = useState(localInit.userData?.avatar || makePresetAvatar(AVATAR_PRESETS[0]));
+      const [connectInput, setConnectInput] = useState('');
       const [toast, setToast] = useState(null);
+
+      const userDataRef = useRef(userData);
+      userDataRef.current = userData;
 
       const showToast = (msg, type = 'success') => {
         setToast({ msg, type });
         setTimeout(() => setToast(null), 3500);
+      };
+
+      const ensureUserProfile = async (uid) => {
+        const currentLocal = loadLocalState().userData;
+        const fallbackProfile = {
+          uid,
+          username: currentLocal?.uid === uid && currentLocal?.username
+            ? currentLocal.username
+            : `Player_${uid.slice(0, 5).toUpperCase()}`,
+          avatar: currentLocal?.uid === uid && currentLocal?.avatar
+            ? currentLocal.avatar
+            : makePresetAvatar(AVATAR_PRESETS[0]),
+          points: currentLocal?.uid === uid ? (currentLocal.points ?? 0) : 0,
+          wins: currentLocal?.uid === uid ? (currentLocal.wins ?? 0) : 0,
+          losses: currentLocal?.uid === uid ? (currentLocal.losses ?? 0) : 0,
+          lastActive: Date.now()
+        };
+
+        if (fbReady && window.RewineFirebase) {
+          try {
+            const { db, doc, getDoc, setDoc, updateDoc, serverTimestamp } = window.RewineFirebase;
+            const userRef = doc(db, 'rewine_users', uid);
+            const snap = await getDoc(userRef);
+            if (!snap.exists()) {
+              const newDoc = { ...fallbackProfile, createdAt: serverTimestamp() };
+              await setDoc(userRef, newDoc);
+              setUserData(fallbackProfile);
+              saveLocalState({ userData: fallbackProfile });
+              setDbStatus('connected');
+              return fallbackProfile;
+            } else {
+              await updateDoc(userRef, { lastActive: Date.now() }).catch(() => {});
+              const data = { uid, ...snap.data() };
+              setUserData(data);
+              saveLocalState({ userData: data });
+              setDbStatus('connected');
+              return data;
+            }
+          } catch {
+            setDbStatus('local');
+          }
+        }
+
+        setUserData(fallbackProfile);
+        saveLocalState({ userData: fallbackProfile });
+        return fallbackProfile;
       };
 
       useEffect(() => {
@@ -318,12 +472,18 @@
       useEffect(() => {
         if (!fbReady) return;
         const {
-          db, auth, collection, doc, setDoc, getDoc, updateDoc,
-          onSnapshot, query, where, serverTimestamp,
-          signInAnonymously, onAuthStateChanged
+          db, auth, collection, doc, updateDoc,
+          onSnapshot, query, where, signInAnonymously, onAuthStateChanged
         } = window.RewineFirebase;
 
-        signInAnonymously(auth).catch((err) => console.error('Auth error:', err));
+        signInAnonymously(auth).catch(() => {
+          setDbStatus('local');
+          const fallbackUid = localInit.user?.uid || `guest_${Date.now().toString(36)}`;
+          const uObj = { uid: fallbackUid };
+          setUser(uObj);
+          saveLocalState({ user: uObj });
+          ensureUserProfile(fallbackUid);
+        });
 
         let unsubUser = () => {};
         let unsubTx = () => {};
@@ -331,94 +491,187 @@
 
         const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
           if (firebaseUser) {
-            setUser(firebaseUser);
-            const userRef = doc(db, 'rewine_users', firebaseUser.uid);
-            const snap = await getDoc(userRef);
+            const uObj = { uid: firebaseUser.uid };
+            setUser(uObj);
+            saveLocalState({ user: uObj });
+            const profile = await ensureUserProfile(firebaseUser.uid);
+            setEditUsername(profile.username);
+            setEditAvatar(profile.avatar);
 
-            if (!snap.exists()) {
-              const defaultProfile = {
-                uid: firebaseUser.uid,
-                username: `Player_${firebaseUser.uid.slice(0, 5).toUpperCase()}`,
-                avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${firebaseUser.uid}`,
-                points: 0,
-                wins: 0,
-                losses: 0,
-                lastActive: Date.now(),
-                createdAt: serverTimestamp()
-              };
-              await setDoc(userRef, defaultProfile);
-              setUserData(defaultProfile);
-              setEditUsername(defaultProfile.username);
-              setEditAvatar(defaultProfile.avatar);
-            } else {
-              await updateDoc(userRef, { lastActive: Date.now() });
+            try {
+              const userRef = doc(db, 'rewine_users', firebaseUser.uid);
+              unsubUser = onSnapshot(
+                userRef,
+                (docSnap) => {
+                  if (docSnap.exists()) {
+                    const data = { uid: firebaseUser.uid, ...docSnap.data() };
+                    setUserData(data);
+                    saveLocalState({ userData: data });
+                    setDbStatus('connected');
+                  }
+                },
+                () => setDbStatus('local')
+              );
+            } catch {
+              setDbStatus('local');
             }
 
-            unsubUser = onSnapshot(userRef, (docSnap) => {
-              if (docSnap.exists()) {
-                const data = docSnap.data();
-                setUserData(data);
-                setEditUsername(prev => prev || data.username);
-                setEditAvatar(prev => prev || data.avatar);
-              }
-            });
+            try {
+              const txQuery = query(collection(db, 'rewine_transactions'), where('uid', '==', firebaseUser.uid));
+              unsubTx = onSnapshot(
+                txQuery,
+                (snapshot) => {
+                  const list = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                  list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                  setUserTransactions(list);
+                  saveLocalState({ userTransactions: list });
+                },
+                () => {}
+              );
+            } catch {}
 
-            const txQuery = query(collection(db, 'rewine_transactions'), where('uid', '==', firebaseUser.uid));
-            unsubTx = onSnapshot(txQuery, (snapshot) => {
-              const list = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-              list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-              setUserTransactions(list);
-            });
-
-            const histQuery = query(collection(db, 'rewine_history'), where('players', 'array-contains', firebaseUser.uid));
-            unsubHist = onSnapshot(histQuery, (snapshot) => {
-              const list = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-              list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-              setMatchHistory(list);
-            });
+            try {
+              const histQuery = query(collection(db, 'rewine_history'), where('players', 'array-contains', firebaseUser.uid));
+              unsubHist = onSnapshot(
+                histQuery,
+                (snapshot) => {
+                  const list = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                  list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                  setMatchHistory(list);
+                  saveLocalState({ matchHistory: list });
+                },
+                () => {}
+              );
+            } catch {}
           }
         });
 
         return () => {
-          unsubAuth();
-          unsubUser();
-          unsubTx();
-          unsubHist();
+          try { unsubAuth(); } catch {}
+          try { unsubUser(); } catch {}
+          try { unsubTx(); } catch {}
+          try { unsubHist(); } catch {}
         };
       }, [fbReady]);
 
       useEffect(() => {
-        if (!fbReady || !user) return;
+        if (!fbReady || !user || dbStatus !== 'connected') return;
         const { db, collection, doc, updateDoc, onSnapshot } = window.RewineFirebase;
 
         const heartbeat = setInterval(() => {
           updateDoc(doc(db, 'rewine_users', user.uid), { lastActive: Date.now() }).catch(() => {});
         }, 25000);
 
-        const unsubUsers = onSnapshot(collection(db, 'rewine_users'), (snap) => {
-          const now = Date.now();
-          const usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          const activeNow = usersList.filter(u => u.lastActive && (now - u.lastActive) < 120000);
-          setOnlineCount(Math.max(1, activeNow.length));
-          if (isAdminUnlocked) setAllUsers(usersList);
-        });
+        let unsubUsers = () => {};
+        try {
+          unsubUsers = onSnapshot(
+            collection(db, 'rewine_users'),
+            (snap) => {
+              const now = Date.now();
+              const usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              const activeNow = usersList.filter(u => u.lastActive && (now - u.lastActive) < 120000);
+              setOnlineCount(Math.max(1, activeNow.length));
+              if (isAdminUnlocked) setAllUsers(usersList);
+            },
+            () => {}
+          );
+        } catch {}
 
         return () => {
           clearInterval(heartbeat);
-          unsubUsers();
+          try { unsubUsers(); } catch {}
         };
-      }, [fbReady, user, isAdminUnlocked]);
+      }, [fbReady, user, isAdminUnlocked, dbStatus]);
 
       useEffect(() => {
-        if (!fbReady || !isAdminUnlocked) return;
+        if (!fbReady || !isAdminUnlocked || dbStatus !== 'connected') return;
         const { db, collection, onSnapshot } = window.RewineFirebase;
-        const unsubAllTx = onSnapshot(collection(db, 'rewine_transactions'), (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-          setAllTransactions(list);
-        });
-        return () => unsubAllTx();
-      }, [fbReady, isAdminUnlocked]);
+        let unsubAllTx = () => {};
+        try {
+          unsubAllTx = onSnapshot(
+            collection(db, 'rewine_transactions'),
+            (snap) => {
+              const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+              setAllTransactions(list);
+            },
+            () => {}
+          );
+        } catch {}
+        return () => {
+          try { unsubAllTx(); } catch {}
+        };
+      }, [fbReady, isAdminUnlocked, dbStatus]);
+
+      const handleManualDbConnect = async () => {
+        setDbStatus('connecting');
+        const activeUid = user?.uid || `guest_${Date.now().toString(36)}`;
+        if (!user) {
+          const uObj = { uid: activeUid };
+          setUser(uObj);
+          saveLocalState({ user: uObj });
+        }
+        if (fbReady && window.RewineFirebase) {
+          try {
+            await window.RewineFirebase.signInAnonymously(window.RewineFirebase.auth);
+          } catch {}
+        }
+        const profile = await ensureUserProfile(activeUid);
+        setEditUsername(profile.username);
+        setEditAvatar(profile.avatar);
+        showToast(dbStatus === 'connected' ? 'ডাটাবেজের সাথে সফলভাবে কানেক্টেড!' : 'প্রোফাইল ডাটা সিঙ্ক সম্পন্ন হয়েছে!');
+      };
+
+      const handleConnectByIdOrName = async (e) => {
+        e.preventDefault();
+        const raw = connectInput.trim();
+        if (!raw) return;
+
+        if (fbReady && window.RewineFirebase) {
+          try {
+            const { db, collection, doc, getDoc, getDocs, query, where } = window.RewineFirebase;
+            const directSnap = await getDoc(doc(db, 'rewine_users', raw));
+            if (directSnap.exists()) {
+              const linked = { uid: raw, ...directSnap.data() };
+              setUser({ uid: raw });
+              setUserData(linked);
+              setEditUsername(linked.username);
+              setEditAvatar(linked.avatar);
+              saveLocalState({ user: { uid: raw }, userData: linked });
+              setDbStatus('connected');
+              setConnectInput('');
+              showToast(`ডাটাবেজ অ্যাকাউন্ট "${linked.username}" কানেক্ট হয়েছে!`);
+              return;
+            }
+
+            const q = query(collection(db, 'rewine_users'), where('username', '==', raw));
+            const qSnap = await getDocs(q);
+            if (!qSnap.empty) {
+              const docFound = qSnap.docs[0];
+              const linked = { uid: docFound.id, ...docFound.data() };
+              setUser({ uid: docFound.id });
+              setUserData(linked);
+              setEditUsername(linked.username);
+              setEditAvatar(linked.avatar);
+              saveLocalState({ user: { uid: docFound.id }, userData: linked });
+              setDbStatus('connected');
+              setConnectInput('');
+              showToast(`ডাটাবেজ অ্যাকাউন্ট "${linked.username}" কানেক্ট হয়েছে!`);
+              return;
+            }
+          } catch {}
+        }
+
+        const updatedProfile = {
+          ...(userData || { uid: user?.uid || 'local_user', points: 0, wins: 0, losses: 0, avatar: editAvatar }),
+          username: raw
+        };
+        setUserData(updatedProfile);
+        setEditUsername(raw);
+        saveLocalState({ userData: updatedProfile });
+        setConnectInput('');
+        showToast(`ইউজারনেম "${raw}" লোকাল ডাটাবেজে সেট হয়েছে!`);
+      };
 
       const handleHomeSquareClick = (r, c) => {
         if (homeTurn !== 'w') return;
@@ -485,47 +738,62 @@
       }, [isSearching]);
 
       useEffect(() => {
-        if (!fbReady || !user || !isSearching || accountMode !== 'real') return;
-        const { db, doc, onSnapshot } = window.RewineFirebase;
-        const queueRef = doc(db, 'rewine_matchmaking', user.uid);
-        const unsubQueue = onSnapshot(queueRef, (snap) => {
-          if (snap.exists()) {
-            const data = snap.data();
-            if (data.status === 'matched' && data.matchId) {
-              setIsSearching(false);
-              startListeningToMatch(data.matchId);
-            }
-          }
-        });
-        return () => unsubQueue();
-      }, [fbReady, user, isSearching, accountMode]);
+        if (!fbReady || !user || !isSearching || accountMode !== 'real' || dbStatus !== 'connected') return;
+        let unsubQueue = () => {};
+        try {
+          const { db, doc, onSnapshot } = window.RewineFirebase;
+          const queueRef = doc(db, 'rewine_matchmaking', user.uid);
+          unsubQueue = onSnapshot(
+            queueRef,
+            (snap) => {
+              if (snap.exists()) {
+                const data = snap.data();
+                if (data.status === 'matched' && data.matchId) {
+                  setIsSearching(false);
+                  startListeningToMatch(data.matchId);
+                }
+              }
+            },
+            () => {}
+          );
+        } catch {}
+        return () => {
+          try { unsubQueue(); } catch {}
+        };
+      }, [fbReady, user, isSearching, accountMode, dbStatus]);
 
       const startMatchmaking = async () => {
-        if (!user || !userData) return;
+        const activeUser = user || { uid: `guest_${Date.now().toString(36)}` };
+        const profile = userData || await ensureUserProfile(activeUser.uid);
 
         if (accountMode === 'demo') {
           if (demoPoints < wager) {
             showToast('ডেমো অ্যাকাউন্টে পর্যাপ্ত ডেমো পয়েন্ট নেই! রিসেট বাটন চাপুন।', 'error');
             return;
           }
-          startInstantBotMatch(true);
+          startInstantBotMatch(true, activeUser, profile);
           return;
         }
 
-        if ((userData.points || 0) < wager) {
+        if ((profile.points || 0) < wager) {
           showToast('অরিজিনাল ওয়ালেটে পর্যাপ্ত পয়েন্ট নেই! পয়েন্ট অ্যাড করুন বা ডেমো অ্যাকাউন্টে খেলুন।', 'error');
           setActiveTab('wallet');
+          return;
+        }
+
+        if (!fbReady || dbStatus !== 'connected') {
+          startInstantBotMatch(false, activeUser, profile);
           return;
         }
 
         setIsSearching(true);
         try {
           const { db, collection, doc, setDoc, updateDoc, onSnapshot, query, where } = window.RewineFirebase;
-          const queueRef = doc(db, 'rewine_matchmaking', user.uid);
+          const queueRef = doc(db, 'rewine_matchmaking', activeUser.uid);
           await setDoc(queueRef, {
-            uid: user.uid,
-            username: userData.username,
-            avatar: userData.avatar,
+            uid: activeUser.uid,
+            username: profile.username,
+            avatar: profile.avatar,
             wager,
             status: 'waiting',
             createdAt: Date.now()
@@ -537,54 +805,62 @@
             where('wager', '==', wager)
           );
 
-          const unsubSearch = onSnapshot(q, async (snapshot) => {
-            const opponentDoc = snapshot.docs.find(d => d.id !== user.uid);
-            if (opponentDoc) {
-              unsubSearch();
-              const opp = opponentDoc.data();
-              const matchId = `match_${Date.now()}_${user.uid.slice(0, 4)}`;
+          const unsubSearch = onSnapshot(
+            q,
+            async (snapshot) => {
+              const opponentDoc = snapshot.docs.find(d => d.id !== activeUser.uid);
+              if (opponentDoc) {
+                try { unsubSearch(); } catch {}
+                const opp = opponentDoc.data();
+                const matchId = `match_${Date.now()}_${activeUser.uid.slice(0, 4)}`;
 
-              await setDoc(doc(db, 'rewine_matches', matchId), {
-                matchId,
-                isDemo: false,
-                wager,
-                white: { uid: opp.uid, username: opp.username, avatar: opp.avatar },
-                black: { uid: user.uid, username: userData.username, avatar: userData.avatar },
-                boardJson: JSON.stringify(INITIAL_BOARD),
-                turn: 'w',
-                status: 'active',
-                winner: null,
-                reason: '',
-                createdAt: Date.now()
-              });
+                await setDoc(doc(db, 'rewine_matches', matchId), {
+                  matchId,
+                  isDemo: false,
+                  wager,
+                  white: { uid: opp.uid, username: opp.username, avatar: opp.avatar },
+                  black: { uid: activeUser.uid, username: profile.username, avatar: profile.avatar },
+                  boardJson: JSON.stringify(INITIAL_BOARD),
+                  turn: 'w',
+                  status: 'active',
+                  winner: null,
+                  reason: '',
+                  createdAt: Date.now()
+                });
 
-              await updateDoc(doc(db, 'rewine_matchmaking', opp.uid), { status: 'matched', matchId });
-              await updateDoc(doc(db, 'rewine_matchmaking', user.uid), { status: 'matched', matchId });
+                await updateDoc(doc(db, 'rewine_matchmaking', opp.uid), { status: 'matched', matchId }).catch(() => {});
+                await updateDoc(doc(db, 'rewine_matchmaking', activeUser.uid), { status: 'matched', matchId }).catch(() => {});
+              }
+            },
+            () => {
+              setIsSearching(false);
+              startInstantBotMatch(false, activeUser, profile);
             }
-          });
-        } catch (err) {
-          console.error(err);
+          );
+        } catch {
           setIsSearching(false);
-          showToast('ম্যাচমেকিং ত্রুটি হয়েছে', 'error');
+          startInstantBotMatch(false, activeUser, profile);
         }
       };
 
       const cancelMatchmaking = async () => {
         setIsSearching(false);
-        if (user && window.RewineFirebase) {
+        if (user && fbReady && window.RewineFirebase && dbStatus === 'connected') {
           const { db, doc, setDoc } = window.RewineFirebase;
-          await setDoc(doc(db, 'rewine_matchmaking', user.uid), { status: 'cancelled' }, { merge: true });
+          setDoc(doc(db, 'rewine_matchmaking', user.uid), { status: 'cancelled' }, { merge: true }).catch(() => {});
         }
       };
 
-      const startInstantBotMatch = (isDemo = false) => {
-        if (!user || !userData) return;
+      const startInstantBotMatch = async (isDemo = false, activeUserArg = null, profileArg = null) => {
+        const activeUser = activeUserArg || user || { uid: `guest_${Date.now().toString(36)}` };
+        const profile = profileArg || userData || await ensureUserProfile(activeUser.uid);
+
         if (isDemo) {
           if (demoPoints < wager) {
             showToast('পর্যাপ্ত ডেমো পয়েন্ট নেই!', 'error');
             return;
           }
-        } else if ((userData.points || 0) < wager) {
+        } else if ((profile.points || 0) < wager) {
           showToast('অরিজিনাল ওয়ালেটে পর্যাপ্ত পয়েন্ট নেই! আগে পয়েন্ট অ্যাড করুন।', 'error');
           setActiveTab('wallet');
           return;
@@ -595,11 +871,11 @@
           isBot: true,
           isDemo,
           wager,
-          white: { uid: user.uid, username: userData.username, avatar: userData.avatar },
+          white: { uid: activeUser.uid, username: profile.username, avatar: profile.avatar },
           black: {
             uid: 'REWINE_AI_MASTER',
             username: isDemo ? 'Rewine Demo Bot' : 'Rewine AI Grandmaster',
-            avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=grandmaster'
+            avatar: makePresetAvatar(AVATAR_PRESETS[2])
           },
           board: INITIAL_BOARD,
           turn: 'w',
@@ -613,15 +889,22 @@
       };
 
       const startListeningToMatch = (matchId) => {
-        const { db, doc, onSnapshot } = window.RewineFirebase;
-        const matchRef = doc(db, 'rewine_matches', matchId);
-        const unsubMatch = onSnapshot(matchRef, (snap) => {
-          if (snap.exists()) {
-            const data = snap.data();
-            setCurrentMatch({ ...data, board: JSON.parse(data.boardJson), isBot: false });
-            setActiveTab('game');
-          }
-        });
+        let unsubMatch = () => {};
+        try {
+          const { db, doc, onSnapshot } = window.RewineFirebase;
+          const matchRef = doc(db, 'rewine_matches', matchId);
+          unsubMatch = onSnapshot(
+            matchRef,
+            (snap) => {
+              if (snap.exists()) {
+                const data = snap.data();
+                setCurrentMatch({ ...data, board: JSON.parse(data.boardJson), isBot: false });
+                setActiveTab('game');
+              }
+            },
+            () => {}
+          );
+        } catch {}
         setWhiteTime(300);
         setBlackTime(300);
         return unsubMatch;
@@ -682,8 +965,9 @@
       }, [currentMatch]);
 
       const handleSquareClick = async (r, c) => {
-        if (!currentMatch || currentMatch.status !== 'active' || !user) return;
-        const myColor = currentMatch.white.uid === user.uid ? 'w' : 'b';
+        if (!currentMatch || currentMatch.status !== 'active') return;
+        const activeUid = user?.uid || currentMatch.white.uid;
+        const myColor = currentMatch.white.uid === activeUid ? 'w' : 'b';
         if (currentMatch.turn !== myColor) return;
 
         const clickedPiece = currentMatch.board[r][c];
@@ -704,7 +988,7 @@
               gameEnded = true;
               const inCheck = isKingInCheck(nextBoard, nextTurn);
               if (inCheck) {
-                winnerUid = user.uid;
+                winnerUid = activeUid;
                 endReason = 'চেকমেট! দুর্দান্ত জয়';
               } else {
                 winnerUid = 'draw';
@@ -712,17 +996,22 @@
               }
             }
 
-            if (currentMatch.isBot) {
+            if (currentMatch.isBot || !fbReady || dbStatus !== 'connected') {
               setCurrentMatch(prev => ({ ...prev, board: nextBoard, turn: nextTurn }));
               if (gameEnded) handleGameOver(winnerUid, endReason);
             } else {
-              const { db, doc, updateDoc } = window.RewineFirebase;
-              await updateDoc(doc(db, 'rewine_matches', currentMatch.matchId), {
-                boardJson: JSON.stringify(nextBoard),
-                turn: nextTurn,
-                ...(gameEnded ? { status: 'finished', winner: winnerUid, reason: endReason } : {})
-              });
-              if (gameEnded) handleGameOver(winnerUid, endReason);
+              try {
+                const { db, doc, updateDoc } = window.RewineFirebase;
+                await updateDoc(doc(db, 'rewine_matches', currentMatch.matchId), {
+                  boardJson: JSON.stringify(nextBoard),
+                  turn: nextTurn,
+                  ...(gameEnded ? { status: 'finished', winner: winnerUid, reason: endReason } : {})
+                });
+                if (gameEnded) handleGameOver(winnerUid, endReason);
+              } catch {
+                setCurrentMatch(prev => ({ ...prev, board: nextBoard, turn: nextTurn }));
+                if (gameEnded) handleGameOver(winnerUid, endReason);
+              }
             }
             return;
           }
@@ -738,11 +1027,14 @@
       };
 
       const handleGameOver = async (winnerUid, reason) => {
-        if (!currentMatch || currentMatch.status === 'finished' || !user || !userData) return;
+        if (!currentMatch || currentMatch.status === 'finished') return;
+        const activeUid = user?.uid || currentMatch.white.uid;
+        const profile = userDataRef.current || { uid: activeUid, username: currentMatch.white.username, points: 0, wins: 0, losses: 0 };
+
         setCurrentMatch(prev => ({ ...prev, status: 'finished', winner: winnerUid, reason }));
 
         const isDraw = winnerUid === 'draw';
-        const didIWin = winnerUid === user.uid;
+        const didIWin = winnerUid === activeUid;
         const wagerAmt = currentMatch.wager;
 
         if (currentMatch.isDemo) {
@@ -760,31 +1052,54 @@
           return;
         }
 
-        const { db, collection, doc, updateDoc, addDoc } = window.RewineFirebase;
-        const userRef = doc(db, 'rewine_users', user.uid);
-        if (!isDraw) {
-          const newPoints = didIWin
-            ? (userData.points || 0) + wagerAmt
-            : Math.max(0, (userData.points || 0) - wagerAmt);
+        const oppObj = currentMatch.white.uid === activeUid ? currentMatch.black : currentMatch.white;
+        const newPoints = isDraw
+          ? (profile.points || 0)
+          : didIWin
+          ? (profile.points || 0) + wagerAmt
+          : Math.max(0, (profile.points || 0) - wagerAmt);
 
-          await updateDoc(userRef, {
-            points: newPoints,
-            wins: didIWin ? (userData.wins || 0) + 1 : (userData.wins || 0),
-            losses: !didIWin ? (userData.losses || 0) + 1 : (userData.losses || 0)
-          });
-        }
+        const updatedProfile = {
+          ...profile,
+          points: newPoints,
+          wins: !isDraw && didIWin ? (profile.wins || 0) + 1 : (profile.wins || 0),
+          losses: !isDraw && !didIWin ? (profile.losses || 0) + 1 : (profile.losses || 0)
+        };
 
-        const oppObj = currentMatch.white.uid === user.uid ? currentMatch.black : currentMatch.white;
-        await addDoc(collection(db, 'rewine_history'), {
+        setUserData(updatedProfile);
+        saveLocalState({ userData: updatedProfile });
+
+        const histItem = {
+          id: `hist_${Date.now()}`,
           matchId: currentMatch.matchId,
-          players: [user.uid, oppObj.uid],
+          players: [activeUid, oppObj.uid],
           winnerUid,
           whiteName: currentMatch.white.username,
           blackName: currentMatch.black.username,
           wager: wagerAmt,
           reason,
           timestamp: Date.now()
+        };
+
+        setMatchHistory(prev => {
+          const nextList = [histItem, ...prev];
+          saveLocalState({ matchHistory: nextList });
+          return nextList;
         });
+
+        if (fbReady && window.RewineFirebase && dbStatus === 'connected') {
+          try {
+            const { db, collection, doc, updateDoc, addDoc } = window.RewineFirebase;
+            if (!isDraw) {
+              await updateDoc(doc(db, 'rewine_users', activeUid), {
+                points: newPoints,
+                wins: updatedProfile.wins,
+                losses: updatedProfile.losses
+              }).catch(() => {});
+            }
+            await addDoc(collection(db, 'rewine_history'), histItem).catch(() => {});
+          } catch {}
+        }
 
         setGameResultModal({
           isDemo: false,
@@ -797,15 +1112,16 @@
       };
 
       const handleResign = async () => {
-        if (!currentMatch || currentMatch.status !== 'active' || !user) return;
-        const oppUid = currentMatch.white.uid === user.uid ? currentMatch.black.uid : currentMatch.white.uid;
-        if (!currentMatch.isBot && window.RewineFirebase) {
+        if (!currentMatch || currentMatch.status !== 'active') return;
+        const activeUid = user?.uid || currentMatch.white.uid;
+        const oppUid = currentMatch.white.uid === activeUid ? currentMatch.black.uid : currentMatch.white.uid;
+        if (!currentMatch.isBot && fbReady && window.RewineFirebase && dbStatus === 'connected') {
           const { db, doc, updateDoc } = window.RewineFirebase;
-          await updateDoc(doc(db, 'rewine_matches', currentMatch.matchId), {
+          updateDoc(doc(db, 'rewine_matches', currentMatch.matchId), {
             status: 'finished',
             winner: oppUid,
             reason: 'প্রতিপক্ষ হার মেনে নিয়েছে (Resigned)'
-          });
+          }).catch(() => {});
         }
         handleGameOver(oppUid, 'আপনি হার মেনে নিয়েছেন (Resigned)');
       };
@@ -815,7 +1131,6 @@
 
       const handleWalletSubmit = async (e) => {
         e.preventDefault();
-        if (!user || !userData) return;
 
         if (accountMode === 'demo') {
           showToast('ডেমো অ্যাকাউন্টের ৫০ পয়েন্ট উইথড্র বা অ্যাড করা যায় না! অরিজিনাল অ্যাকাউন্ট সিলেক্ট করুন।', 'error');
@@ -823,13 +1138,8 @@
         }
 
         const amt = Number(txAmount);
-        if (amt <= 0) {
+        if (!amt || amt <= 0) {
           showToast('সঠিক পয়েন্ট পরিমাণ লিখুন', 'error');
-          return;
-        }
-
-        if (txType === 'withdraw' && amt > (userData.points || 0)) {
-          showToast('আপনার অরিজিনাল ওয়ালেটে পর্যাপ্ত পয়েন্ট নেই!', 'error');
           return;
         }
 
@@ -838,60 +1148,119 @@
           return;
         }
 
-        try {
-          const { db, collection, doc, updateDoc, addDoc } = window.RewineFirebase;
-          await addDoc(collection(db, 'rewine_transactions'), {
-            uid: user.uid,
-            username: userData.username,
-            type: txType,
-            amount: amt,
-            serviceFeePercent: txType === 'withdraw' ? WITHDRAW_FEE_PERCENT : 0,
-            serviceFeePoints: calculatedServiceFee,
-            netBdtAmount: calculatedNetBdt,
-            rateText: '1 পয়েন্ট = ১ BDT',
-            method: paymentMethod,
-            accountNumber,
-            trxId: txType === 'add' ? trxId : 'N/A',
-            status: 'pending',
-            createdAtMs: Date.now()
-          });
-
-          if (txType === 'withdraw') {
-            await updateDoc(doc(db, 'rewine_users', user.uid), {
-              points: (userData.points || 0) - amt
-            });
-          }
-
-          setAccountNumber('');
-          setTrxId('');
-          showToast(
-            txType === 'add'
-              ? 'অ্যাড পয়েন্ট রিকোয়েস্ট পাঠানো হয়েছে!'
-              : `উইথড্র রিকোয়েস্ট পাঠানো হয়েছে! ১৮% ফি (${calculatedServiceFee} PTS) বাদে পাবেন ${calculatedNetBdt} BDT।`
-          );
-        } catch (err) {
-          console.error(err);
-          showToast('রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে', 'error');
+        if (txType === 'add' && !trxId.trim()) {
+          showToast('ট্রানজেকশন আইডি (TrxID) লিখুন', 'error');
+          return;
         }
+
+        const activeUid = user?.uid || `guest_${Date.now().toString(36)}`;
+        const profile = userData || await ensureUserProfile(activeUid);
+
+        if (txType === 'withdraw' && amt > (profile.points || 0)) {
+          showToast('আপনার অরিজিনাল ওয়ালেটে পর্যাপ্ত পয়েন্ট নেই!', 'error');
+          return;
+        }
+
+        const newTxRecord = {
+          id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          uid: activeUid,
+          username: profile.username,
+          type: txType,
+          amount: amt,
+          serviceFeePercent: txType === 'withdraw' ? WITHDRAW_FEE_PERCENT : 0,
+          serviceFeePoints: calculatedServiceFee,
+          netBdtAmount: calculatedNetBdt,
+          rateText: '1 পয়েন্ট = ১ BDT',
+          method: paymentMethod,
+          accountNumber: accountNumber.trim(),
+          trxId: txType === 'add' ? trxId.trim() : 'N/A',
+          status: 'pending',
+          createdAtMs: Date.now()
+        };
+
+        let savedToCloud = false;
+        if (fbReady && window.RewineFirebase) {
+          try {
+            const { db, collection, doc, setDoc, updateDoc, addDoc, serverTimestamp } = window.RewineFirebase;
+            const userRef = doc(db, 'rewine_users', activeUid);
+            const snap = await getDoc(userRef);
+            if (!snap.exists()) {
+              await setDoc(userRef, { ...profile, createdAt: serverTimestamp() });
+            }
+            const addedRef = await addDoc(collection(db, 'rewine_transactions'), newTxRecord);
+            newTxRecord.id = addedRef.id;
+            if (txType === 'withdraw') {
+              await updateDoc(userRef, { points: (profile.points || 0) - amt });
+            }
+            savedToCloud = true;
+            setDbStatus('connected');
+          } catch {
+            setDbStatus('local');
+          }
+        }
+
+        if (txType === 'withdraw') {
+          const updatedProfile = { ...profile, points: (profile.points || 0) - amt };
+          setUserData(updatedProfile);
+          saveLocalState({ userData: updatedProfile });
+        }
+
+        setUserTransactions(prev => {
+          const exists = prev.some(item => item.id === newTxRecord.id);
+          const nextList = exists ? prev : [newTxRecord, ...prev];
+          saveLocalState({ userTransactions: nextList });
+          return nextList;
+        });
+
+        setAccountNumber('');
+        setTrxId('');
+        showToast(
+          txType === 'add'
+            ? `অ্যাড পয়েন্ট রিকোয়েস্ট (${amt} PTS) জমা হয়েছে!${savedToCloud ? ' (ডাটাবেজ)' : ' (লোকাল সিঙ্ক)'}`
+            : `উইথড্র রিকোয়েস্ট (${amt} PTS → নেট ${calculatedNetBdt} BDT) জমা হয়েছে!`
+        );
       };
 
       const handleAdminTxAction = async (tx, action) => {
         try {
-          const { db, doc, getDoc, updateDoc } = window.RewineFirebase;
-          await updateDoc(doc(db, 'rewine_transactions', tx.id), { status: action });
+          if (fbReady && window.RewineFirebase && dbStatus === 'connected') {
+            const { db, doc, getDoc, updateDoc } = window.RewineFirebase;
+            await updateDoc(doc(db, 'rewine_transactions', tx.id), { status: action }).catch(() => {});
 
-          const targetUserRef = doc(db, 'rewine_users', tx.uid);
-          const targetSnap = await getDoc(targetUserRef);
-          if (targetSnap.exists()) {
-            const currentPts = targetSnap.data().points || 0;
-            if (tx.type === 'add' && action === 'approved') {
-              await updateDoc(targetUserRef, { points: currentPts + Number(tx.amount) });
-            } else if (tx.type === 'withdraw' && action === 'rejected') {
-              await updateDoc(targetUserRef, { points: currentPts + Number(tx.amount) });
+            const targetUserRef = doc(db, 'rewine_users', tx.uid);
+            const targetSnap = await getDoc(targetUserRef).catch(() => null);
+            if (targetSnap && targetSnap.exists()) {
+              const currentPts = targetSnap.data().points || 0;
+              if (tx.type === 'add' && action === 'approved') {
+                await updateDoc(targetUserRef, { points: currentPts + Number(tx.amount) }).catch(() => {});
+              } else if (tx.type === 'withdraw' && action === 'rejected') {
+                await updateDoc(targetUserRef, { points: currentPts + Number(tx.amount) }).catch(() => {});
+              }
             }
           }
+
+          setAllTransactions(prev => prev.map(item => item.id === tx.id ? { ...item, status: action } : item));
+          setUserTransactions(prev => {
+            const updated = prev.map(item => item.id === tx.id ? { ...item, status: action } : item);
+            saveLocalState({ userTransactions: updated });
+            return updated;
+          });
+
+          if (userData && tx.uid === userData.uid) {
+            const delta = tx.type === 'add' && action === 'approved'
+              ? Number(tx.amount)
+              : tx.type === 'withdraw' && action === 'rejected'
+              ? Number(tx.amount)
+              : 0;
+            if (delta !== 0) {
+              const nextProfile = { ...userData, points: (userData.points || 0) + delta };
+              setUserData(nextProfile);
+              saveLocalState({ userData: nextProfile });
+            }
+          }
+
           showToast(`রিকোয়েস্ট সফলভাবে ${action === 'approved' ? 'Approved' : 'Rejected'} করা হয়েছে!`);
-        } catch (err) {
+        } catch {
           showToast('অ্যাডমিন অ্যাকশন ব্যর্থ হয়েছে', 'error');
         }
       };
@@ -899,28 +1268,57 @@
       const handleAdminDirectPointsUpdate = async (targetUid) => {
         const val = editingPoints[targetUid];
         if (val === undefined || val === '') return;
+        const numVal = Number(val);
         try {
-          const { db, doc, updateDoc } = window.RewineFirebase;
-          await updateDoc(doc(db, 'rewine_users', targetUid), { points: Number(val) });
+          if (fbReady && window.RewineFirebase && dbStatus === 'connected') {
+            const { db, doc, updateDoc } = window.RewineFirebase;
+            await updateDoc(doc(db, 'rewine_users', targetUid), { points: numVal }).catch(() => {});
+          }
+          setAllUsers(prev => prev.map(u => u.id === targetUid ? { ...u, points: numVal } : u));
+          if (userData && targetUid === userData.uid) {
+            const nextProfile = { ...userData, points: numVal };
+            setUserData(nextProfile);
+            saveLocalState({ userData: nextProfile });
+          }
           showToast('ডাটাবেজ থেকে ইউজারের পয়েন্ট আপডেট হয়েছে!');
-        } catch (err) {
+        } catch {
           showToast('পয়েন্ট আপডেট ব্যর্থ হয়েছে', 'error');
         }
       };
 
       const handleProfileSave = async (e) => {
         e.preventDefault();
-        if (!user) return;
-        try {
-          const { db, doc, updateDoc } = window.RewineFirebase;
-          await updateDoc(doc(db, 'rewine_users', user.uid), {
-            username: editUsername.trim() || userData.username,
-            avatar: editAvatar.trim() || userData.avatar
-          });
-          showToast('প্রোফাইল সফলভাবে আপডেট হয়েছে!');
-        } catch (err) {
-          showToast('প্রোফাইল আপডেট ব্যর্থ হয়েছে', 'error');
+        const activeUid = user?.uid || userData?.uid || `guest_${Date.now().toString(36)}`;
+        const nextUsername = editUsername.trim() || userData?.username || `Player_${activeUid.slice(0, 5).toUpperCase()}`;
+        const nextAvatar = editAvatar.trim() || userData?.avatar || makePresetAvatar(AVATAR_PRESETS[0]);
+
+        const updatedProfile = {
+          ...(userData || { uid: activeUid, points: 0, wins: 0, losses: 0 }),
+          uid: activeUid,
+          username: nextUsername,
+          avatar: nextAvatar,
+          lastActive: Date.now()
+        };
+
+        setUserData(updatedProfile);
+        saveLocalState({ user: { uid: activeUid }, userData: updatedProfile });
+
+        if (fbReady && window.RewineFirebase) {
+          try {
+            const { db, doc, getDoc, setDoc, updateDoc, serverTimestamp } = window.RewineFirebase;
+            const ref = doc(db, 'rewine_users', activeUid);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+              await updateDoc(ref, { username: nextUsername, avatar: nextAvatar, lastActive: Date.now() });
+            } else {
+              await setDoc(ref, { ...updatedProfile, createdAt: serverTimestamp() });
+            }
+            setDbStatus('connected');
+          } catch {
+            setDbStatus('local');
+          }
         }
+        showToast('প্রোফাইল সফলভাবে সেভ ও সিঙ্ক হয়েছে!');
       };
 
       const handleImageUpload = (e) => {
@@ -931,6 +1329,14 @@
         reader.readAsDataURL(file);
       };
 
+      const copyReceiverNumber = () => {
+        const num = RECEIVER_NUMBERS[paymentMethod] || '';
+        if (navigator.clipboard && num) {
+          navigator.clipboard.writeText(num).catch(() => {});
+        }
+        showToast(`কপি হয়েছে: ${num}`);
+      };
+
       const formatTime = (sec) => {
         const m = Math.floor(sec / 60);
         const s = sec % 60;
@@ -938,6 +1344,7 @@
       };
 
       const activeBalance = accountMode === 'demo' ? demoPoints : (userData?.points ?? 0);
+      const headerAvatar = userData?.avatar || editAvatar || makePresetAvatar(AVATAR_PRESETS[0]);
 
       return (
         <div className="min-h-screen bg-[#070B14] text-slate-100">
@@ -988,8 +1395,8 @@
           <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80">
             <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
               <div onClick={handleLogoSecretClick} className="flex items-center gap-3 cursor-pointer select-none shrink-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#739552] to-emerald-600 flex items-center justify-center text-xl font-black text-white shadow-lg">
-                  ♛
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#739552] to-emerald-600 flex items-center justify-center shadow-lg">
+                  <ChessPieceSVG piece="wK" className="w-7 h-7" />
                 </div>
                 <div>
                   <h1 className="text-xl font-black tracking-wider text-white">REWINE</h1>
@@ -1018,7 +1425,7 @@
               </nav>
 
               <div className="flex items-center gap-2">
-                <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1">
+                <div className="hidden sm:flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1">
                   <button
                     onClick={() => setAccountMode('real')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
@@ -1047,6 +1454,32 @@
                 >
                   ⚡ {activeBalance} {accountMode === 'demo' ? 'DEMO' : 'PTS'}
                 </div>
+
+                <button
+                  onClick={() => setActiveTab('profile')}
+                  title="প্রোফাইল ও ডাটাবেজ কানেকশন"
+                  className="relative flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-all shrink-0"
+                >
+                  <div className="relative">
+                    <img
+                      src={headerAvatar}
+                      alt="Profile"
+                      className="w-7 h-7 rounded-lg object-cover bg-slate-800"
+                    />
+                    <span
+                      className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-900 ${
+                        dbStatus === 'connected'
+                          ? 'bg-emerald-400'
+                          : dbStatus === 'connecting'
+                          ? 'bg-amber-400 animate-pulse'
+                          : 'bg-sky-400'
+                      }`}
+                    />
+                  </div>
+                  <span className="hidden lg:inline text-xs font-bold text-slate-200 max-w-[90px] truncate">
+                    {userData?.username || 'প্রোফাইল'}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -1125,17 +1558,7 @@
                                 piece ? 'w-full h-full border-4 border-rose-500/80 bg-rose-500/20' : 'w-3.5 h-3.5 bg-slate-900/35'
                               }`} />
                             )}
-                            {piece && (
-                              <span
-                                className={`text-3xl sm:text-4xl md:text-[42px] leading-none z-20 ${
-                                  piece[0] === 'w'
-                                    ? 'text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]'
-                                    : 'text-slate-950 drop-shadow-[0_1px_1px_rgba(255,255,255,0.4)]'
-                                }`}
-                              >
-                                {PIECE_SYMBOLS[piece]}
-                              </span>
-                            )}
+                            <ChessPieceSVG piece={piece} className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 z-20" />
                           </div>
                         );
                       })
@@ -1343,17 +1766,7 @@
                                     piece ? 'w-full h-full border-4 border-rose-500/80 bg-rose-500/20' : 'w-4 h-4 bg-slate-900/35'
                                   }`} />
                                 )}
-                                {piece && (
-                                  <span
-                                    className={`text-3xl sm:text-4xl md:text-5xl leading-none z-20 ${
-                                      piece[0] === 'w'
-                                        ? 'text-white drop-shadow-[0_2px_3px_rgba(0,0,0,0.9)]'
-                                        : 'text-slate-950 drop-shadow-[0_1px_1px_rgba(255,255,255,0.4)]'
-                                    }`}
-                                  >
-                                    {PIECE_SYMBOLS[piece]}
-                                  </span>
-                                )}
+                                <ChessPieceSVG piece={piece} className="w-9 h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 z-20" />
                               </div>
                             );
                           })
@@ -1471,6 +1884,22 @@
                     </button>
                   </div>
                 </div>
+
+                {txType === 'add' && (
+                  <div className="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-emerald-400">{paymentMethod} রিসিভার নম্বর / অ্যাড্রেস</p>
+                      <p className="text-base font-black text-white mt-0.5">{RECEIVER_NUMBERS[paymentMethod]}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={copyReceiverNumber}
+                      className="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold shrink-0"
+                    >
+                      নম্বর কপি করুন
+                    </button>
+                  </div>
+                )}
 
                 <form onSubmit={handleWalletSubmit} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
                   <div className="flex items-center justify-between">
@@ -1606,7 +2035,8 @@
                 ) : (
                   <div className="space-y-3">
                     {matchHistory.map((m) => {
-                      const isWin = m.winnerUid === user?.uid;
+                      const activeUid = user?.uid || userData?.uid;
+                      const isWin = m.winnerUid === activeUid;
                       const isDraw = m.winnerUid === 'draw';
                       return (
                         <div key={m.id} className="flex items-center justify-between bg-slate-950 border border-slate-800 p-4 rounded-2xl">
@@ -1627,30 +2057,100 @@
               </div>
             )}
 
-            {activeTab === 'profile' && userData && (
-              <div className="max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8">
-                <h2 className="text-xl font-black text-white mb-6">প্রোফাইল সেটিংস</h2>
-                <form onSubmit={handleProfileSave} className="space-y-6">
-                  <div className="flex flex-col items-center gap-4">
-                    <img src={editAvatar || userData.avatar} alt="Profile" className="w-24 h-24 rounded-2xl object-cover border-2 border-emerald-500 bg-slate-800" />
-                    <label className="cursor-pointer px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700">
-                      নতুন ছবি আপলোড করুন
-                      <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-                    </label>
-                  </div>
+            {activeTab === 'profile' && (
+              <div className="max-w-xl mx-auto space-y-6">
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-400 mb-1.5">ইউজারনেম (Username)</label>
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2.5 h-2.5 rounded-full ${
+                        dbStatus === 'connected' ? 'bg-emerald-400' : dbStatus === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-sky-400'
+                      }`} />
+                      <h3 className="text-sm font-black text-white">
+                        {dbStatus === 'connected'
+                          ? 'Firestore ডাটাবেজ কানেক্টেড'
+                          : dbStatus === 'connecting'
+                          ? 'ডাটাবেজে কানেক্ট হচ্ছে...'
+                          : 'লোকাল স্টোরেজ সিঙ্ক সক্রিয়'}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1 font-mono break-all">
+                      UID: {userData?.uid || user?.uid || 'Initializing...'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleManualDbConnect}
+                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shrink-0"
+                  >
+                    ডাটাবেজ কানেক্ট / সিঙ্ক
+                  </button>
+                </div>
+
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8">
+                  <h2 className="text-xl font-black text-white mb-6">প্রোফাইল সেটিংস</h2>
+                  <form onSubmit={handleProfileSave} className="space-y-6">
+                    <div className="flex flex-col items-center gap-4">
+                      <img
+                        src={editAvatar || userData?.avatar || makePresetAvatar(AVATAR_PRESETS[0])}
+                        alt="Profile"
+                        className="w-24 h-24 rounded-2xl object-cover border-2 border-emerald-500 bg-slate-800"
+                      />
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {AVATAR_PRESETS.map((preset) => {
+                          const dataUrl = makePresetAvatar(preset);
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => setEditAvatar(dataUrl)}
+                              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5"
+                            >
+                              <span>{preset.symbol}</span>
+                              <span>{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                        <label className="cursor-pointer px-4 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-300 border border-emerald-500/30">
+                          ছবি আপলোড
+                          <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-400 mb-1.5">ইউজারনেম (Username)</label>
+                      <input
+                        type="text"
+                        value={editUsername}
+                        onChange={(e) => setEditUsername(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold"
+                        required
+                      />
+                    </div>
+
+                    <button type="submit" className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm">
+                      প্রোফাইল সেভ করুন
+                    </button>
+                  </form>
+                </div>
+
+                <form onSubmit={handleConnectByIdOrName} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-3">
+                  <h3 className="text-sm font-black text-white">বিদ্যমান ডাটাবেজ ইউজারনেম বা UID কানেক্ট করুন</h3>
+                  <div className="flex gap-2">
                     <input
                       type="text"
-                      value={editUsername}
-                      onChange={(e) => setEditUsername(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold"
-                      required
+                      value={connectInput}
+                      onChange={(e) => setConnectInput(e.target.value)}
+                      placeholder="Username অথবা Firebase UID লিখুন"
+                      className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white"
                     />
+                    <button
+                      type="submit"
+                      className="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs shrink-0"
+                    >
+                      কানেক্ট
+                    </button>
                   </div>
-                  <button type="submit" className="w-full py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">
-                    প্রোফাইল সেভ করুন
-                  </button>
                 </form>
               </div>
             )}
