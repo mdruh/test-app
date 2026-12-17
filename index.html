@@ -55,7 +55,7 @@
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
-    const ADMIN_SECRET_PIN = "2026";
+    const ADMIN_PIN_HASH = "158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab"; // SHA-256 of hidden PIN
     const WITHDRAW_FEE_PERCENT = 18;
     const RECEIVER_NUMBERS = {
       bKash: "01700-000000",
@@ -82,13 +82,13 @@
       const type = piece[1];
       const isWhite = color === "w";
 
-      const fill = isWhite ? "#ffffff" : "#111827";
-      const stroke = isWhite ? "#0f172a" : "#f8fafc";
+      const fill = isWhite ? "#ffffff" : "#0b0f19";
+      const stroke = isWhite ? "#020617" : "#f8fafc";
       const innerStroke = isWhite ? "#1e293b" : "#94a3b8";
 
       return (
         <svg
-          viewBox="0 0 45 45"
+          viewBox="4 4 37 37"
           className={`${className} select-none pointer-events-none ${
             isWhite
               ? "drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]"
@@ -97,13 +97,13 @@
           aria-label={piece}
         >
           {type === "P" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
               <path d="M 22.5,9 C 19.5,9 17,11.5 17,14.5 C 17,16.5 18,18.2 19.6,19.2 C 16.4,21 14,24.8 14,29.5 L 14,32 L 31,32 L 31,29.5 C 31,24.8 28.6,21 25.4,19.2 C 27,18.2 28,16.5 28,14.5 C 28,11.5 25.5,9 22.5,9 z" />
               <path d="M 11.5,35.5 L 33.5,35.5 L 35,39 L 10,39 z" />
             </g>
           )}
           {type === "R" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
               <path d="M 11,14 L 11,9 L 15,9 L 15,11.5 L 20.5,11.5 L 20.5,9 L 24.5,9 L 24.5,11.5 L 30,11.5 L 30,9 L 34,9 L 34,14 L 31,17 L 31,31 L 14,31 L 14,17 z" />
               <path d="M 14,17 L 31,17" stroke={innerStroke} strokeWidth="1.5" />
               <path d="M 14,29 L 31,29" stroke={innerStroke} strokeWidth="1.5" />
@@ -111,14 +111,14 @@
             </g>
           )}
           {type === "N" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
               <path d="M 22,10 C 32.5,11 38.5,18 38,31 L 15,31 C 15,24 25,21.5 26,16 C 23,16.5 20.5,18 18,20.5 C 16,22.5 13,22 11.5,19.5 C 10,17 12.5,13.5 16.5,11.5 C 18.5,10.5 20,10 22,10 z" />
               <circle cx="17" cy="15.5" r="1.4" fill={stroke} stroke="none" />
               <path d="M 10.5,34.5 L 34.5,34.5 L 36,39 L 9,39 z" />
             </g>
           )}
           {type === "B" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
               <circle cx="22.5" cy="8.5" r="2.5" />
               <path d="M 22.5,11.5 C 17,14.5 14.5,20.5 15.5,31 L 29.5,31 C 30.5,20.5 28,14.5 22.5,11.5 z" />
               <path d="M 18,21 L 27,21" stroke={innerStroke} strokeWidth="1.8" />
@@ -127,7 +127,7 @@
             </g>
           )}
           {type === "Q" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
               <circle cx="8" cy="13" r="2.2" />
               <circle cx="15.5" cy="10" r="2.2" />
               <circle cx="22.5" cy="8.5" r="2.4" />
@@ -138,7 +138,7 @@
             </g>
           )}
           {type === "K" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2" strokeLinejoin="round">
+            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
               <path d="M 22.5,6.5 L 22.5,14.5 M 18.5,10.5 L 26.5,10.5" stroke={stroke} strokeWidth="2.6" strokeLinecap="round" />
               <path d="M 22.5,14.5 C 16.5,14.5 13,19.5 14,31 L 31,31 C 32,19.5 28.5,14.5 22.5,14.5 z" />
               <path d="M 14,24 L 31,24" stroke={innerStroke} strokeWidth="1.6" />
@@ -362,6 +362,9 @@
       const [editingPoints, setEditingPoints] = useState({});
 
       const [editUsername, setEditUsername] = useState(localInit.userData?.username || '');
+      const [editEmail, setEditEmail] = useState(localInit.userData?.email || '');
+      const [editPassword, setEditPassword] = useState('');
+      const [showProfilePassword, setShowProfilePassword] = useState(false);
       const [editAvatar, setEditAvatar] = useState(localInit.userData?.avatar || makePresetAvatar(AVATAR_PRESETS[0]));
       const [connectInput, setConnectInput] = useState('');
       const [toast, setToast] = useState(null);
@@ -456,16 +459,28 @@
         }
       };
 
-      const handleAdminPinSubmit = (e) => {
+      const hashString = async (str) => {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(str);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+      };
+
+      const handleAdminPinSubmit = async (e) => {
         e.preventDefault();
-        if (adminPinInput === ADMIN_SECRET_PIN) {
-          setIsAdminUnlocked(true);
-          setShowAdminPinModal(false);
-          setAdminPinInput('');
-          setActiveTab('admin');
-          showToast('অ্যাডমিন প্যানেল আনলক হয়েছে!');
-        } else {
-          showToast('ভুল অ্যাডমিন পিন!', 'error');
+        try {
+          const inputHash = await hashString(adminPinInput);
+          if (inputHash === ADMIN_PIN_HASH) {
+            setIsAdminUnlocked(true);
+            setShowAdminPinModal(false);
+            setAdminPinInput('');
+            setActiveTab('admin');
+            showToast('অ্যাডমিন প্যানেল আনলক হয়েছে!');
+          } else {
+            showToast('ভুল অ্যাডমিন পাসওয়ার্ড!', 'error');
+          }
+        } catch {
+          showToast('ভুল অ্যাডমিন পাসওয়ার্ড!', 'error');
         }
       };
 
@@ -1290,17 +1305,31 @@
         e.preventDefault();
         const activeUid = user?.uid || userData?.uid || `guest_${Date.now().toString(36)}`;
         const nextUsername = editUsername.trim() || userData?.username || `Player_${activeUid.slice(0, 5).toUpperCase()}`;
+        const nextEmail = editEmail.trim() || userData?.email || '';
         const nextAvatar = editAvatar.trim() || userData?.avatar || makePresetAvatar(AVATAR_PRESETS[0]);
+
+        let nextPasswordHash = userData?.passwordHash || '';
+        if (editPassword.trim()) {
+          if (editPassword.trim().length < 6) {
+            showToast('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে!', 'error');
+            return;
+          }
+          nextPasswordHash = await hashString(editPassword.trim());
+        }
 
         const updatedProfile = {
           ...(userData || { uid: activeUid, points: 0, wins: 0, losses: 0 }),
           uid: activeUid,
           username: nextUsername,
+          email: nextEmail,
+          hasPassword: Boolean(nextPasswordHash),
+          ...(nextPasswordHash ? { passwordHash: nextPasswordHash } : {}),
           avatar: nextAvatar,
           lastActive: Date.now()
         };
 
         setUserData(updatedProfile);
+        setEditPassword('');
         saveLocalState({ user: { uid: activeUid }, userData: updatedProfile });
 
         if (fbReady && window.RewineFirebase) {
@@ -1308,8 +1337,16 @@
             const { db, doc, getDoc, setDoc, updateDoc, serverTimestamp } = window.RewineFirebase;
             const ref = doc(db, 'rewine_users', activeUid);
             const snap = await getDoc(ref);
+            const payload = {
+              username: nextUsername,
+              email: nextEmail,
+              hasPassword: Boolean(nextPasswordHash),
+              ...(nextPasswordHash ? { passwordHash: nextPasswordHash } : {}),
+              avatar: nextAvatar,
+              lastActive: Date.now()
+            };
             if (snap.exists()) {
-              await updateDoc(ref, { username: nextUsername, avatar: nextAvatar, lastActive: Date.now() });
+              await updateDoc(ref, payload);
             } else {
               await setDoc(ref, { ...updatedProfile, createdAt: serverTimestamp() });
             }
@@ -1318,7 +1355,7 @@
             setDbStatus('local');
           }
         }
-        showToast('প্রোফাইল সফলভাবে সেভ ও সিঙ্ক হয়েছে!');
+        showToast('প্রোফাইল, ইমেইল ও পাসওয়ার্ড সফলভাবে সেভ হয়েছে!');
       };
 
       const handleImageUpload = (e) => {
@@ -1362,7 +1399,7 @@
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
               <div className="bg-slate-900 border border-emerald-500/30 rounded-3xl p-7 max-w-sm w-full shadow-2xl">
                 <h3 className="text-xl font-black text-white">অ্যাডমিন কনসোল অ্যাক্সেস</h3>
-                <p className="text-xs text-slate-400 mt-1 mb-5">সিকিউর পিন দিন (Default: 2026)</p>
+                <p className="text-xs text-slate-400 mt-1 mb-5">সিকিউর অ্যাডমিন পাসওয়ার্ড দিন</p>
                 <form onSubmit={handleAdminPinSubmit} className="space-y-4">
                   <input
                     type="password"
@@ -1558,7 +1595,7 @@
                                 piece ? 'w-full h-full border-4 border-rose-500/80 bg-rose-500/20' : 'w-3.5 h-3.5 bg-slate-900/35'
                               }`} />
                             )}
-                            <ChessPieceSVG piece={piece} className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 z-20" />
+                            <ChessPieceSVG piece={piece} className="w-[88%] h-[88%] z-20" />
                           </div>
                         );
                       })
@@ -1766,7 +1803,7 @@
                                     piece ? 'w-full h-full border-4 border-rose-500/80 bg-rose-500/20' : 'w-4 h-4 bg-slate-900/35'
                                   }`} />
                                 )}
-                                <ChessPieceSVG piece={piece} className="w-9 h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 z-20" />
+                                <ChessPieceSVG piece={piece} className="w-[90%] h-[90%] z-20" />
                               </div>
                             );
                           })
@@ -2126,6 +2163,39 @@
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold"
                         required
                       />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-400 mb-1.5">ইমেইল (Email)</label>
+                      <input
+                        type="email"
+                        value={editEmail}
+                        onChange={(e) => setEditEmail(e.target.value)}
+                        placeholder="example@email.com"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white font-bold focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-400 mb-1.5">
+                        পাসওয়ার্ড (Password) {userData?.hasPassword ? '• সেট করা আছে' : ''}
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showProfilePassword ? 'text' : 'password'}
+                          value={editPassword}
+                          onChange={(e) => setEditPassword(e.target.value)}
+                          placeholder={userData?.hasPassword ? 'নতুন পাসওয়ার্ড লিখুন (পরিবর্তন করতে)' : 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন'}
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 pr-16 text-white font-bold focus:outline-none focus:border-emerald-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowProfilePassword(prev => !prev)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-400 hover:text-emerald-300"
+                        >
+                          {showProfilePassword ? 'Hide' : 'Show'}
+                        </button>
+                      </div>
                     </div>
 
                     <button type="submit" className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm">
