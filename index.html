@@ -3,7 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rwein — রিওয়াইন অনলাইন দাবা এরিনা</title>
+  <title>Rewine Chess Arena</title>
+  <style>
+    #google_translate_element { display:none !important; }
+    .goog-te-banner-frame, .goog-te-gadget, .goog-logo-link { display:none !important; }
+    body { top:0 !important; }
+  </style>
+  <script>
+    function googleTranslateElementInit() {
+      if (window.google && google.translate) {
+        new google.translate.TranslateElement({
+          pageLanguage: 'bn',
+          includedLanguages: 'bn,en',
+          autoDisplay: false
+        }, 'google_translate_element');
+      }
+    }
+    window.setRewineLanguage = function(language) {
+      var select = document.querySelector('.goog-te-combo');
+      if (!select) {
+        alert('Language service is still loading. Please try again in a moment.');
+        return;
+      }
+      select.value = language;
+      select.dispatchEvent(new Event('change'));
+    };
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -17,12 +44,13 @@
   </style>
 </head>
 <body>
+  <div id="google_translate_element"></div>
   <div id="root"></div>
 
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, getDoc, updateDoc,
+      getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc,
       onSnapshot, query, where, addDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {
@@ -40,22 +68,30 @@
       measurementId: "G-QQY2W5BS8W"
     };
 
-    const app = !getApps().length ? initializeApp(FIREBASE_CONFIG) : getApps()[0];
-    const db = getFirestore(app);
-    const auth = getAuth(app);
+    let app, db, auth;
+    try {
+      app = !getApps().length ? initializeApp(FIREBASE_CONFIG) : getApps()[0];
+      db = getFirestore(app);
+      auth = getAuth(app);
+    } catch (error) {
+      console.error("Firebase initialization failed:", error);
+      window.RewineFirebaseInitError = error;
+    }
 
-    window.RewineFirebase = {
-      db, auth, collection, doc, setDoc, getDoc, updateDoc,
-      onSnapshot, query, where, addDoc, serverTimestamp,
-      signInAnonymously, onAuthStateChanged
-    };
-    window.dispatchEvent(new Event("rewine-firebase-ready"));
+    if (app && db && auth) {
+      window.RewineFirebase = {
+        db, auth, collection, doc, setDoc, getDoc, getDocs, updateDoc,
+        onSnapshot, query, where, addDoc, serverTimestamp,
+        signInAnonymously, onAuthStateChanged
+      };
+      window.dispatchEvent(new Event("rewine-firebase-ready"));
+    }
   </script>
 
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
-    const ADMIN_PIN_HASH = "158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab"; // SHA-256 of hidden PIN
+    const ADMIN_PIN_HASH = "158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab";
     const WITHDRAW_FEE_PERCENT = 18;
     const RECEIVER_NUMBERS = {
       bKash: "01700-000000",
@@ -76,76 +112,30 @@
       return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
     };
 
+    const PIECE_IMAGES = {
+      wP: "https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg",
+      wR: "https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg",
+      wN: "https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg",
+      wB: "https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg",
+      wQ: "https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg",
+      wK: "https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg",
+      bP: "https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg",
+      bR: "https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg",
+      bN: "https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg",
+      bB: "https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg",
+      bQ: "https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg",
+      bK: "https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg"
+    };
+
     function ChessPieceSVG({ piece, className = "w-9 h-9" }) {
-      if (!piece) return null;
-      const color = piece[0];
-      const type = piece[1];
-      const isWhite = color === "w";
-
-      const fill = isWhite ? "#ffffff" : "#0b0f19";
-      const stroke = isWhite ? "#020617" : "#f8fafc";
-      const innerStroke = isWhite ? "#1e293b" : "#94a3b8";
-
+      if (!piece || !PIECE_IMAGES[piece]) return null;
       return (
-        <svg
-          viewBox="4 4 37 37"
-          className={`${className} select-none pointer-events-none ${
-            isWhite
-              ? "drop-shadow-[0_2px_2px_rgba(0,0,0,0.85)]"
-              : "drop-shadow-[0_1px_1px_rgba(255,255,255,0.35)]"
-          }`}
-          aria-label={piece}
-        >
-          {type === "P" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
-              <path d="M 22.5,9 C 19.5,9 17,11.5 17,14.5 C 17,16.5 18,18.2 19.6,19.2 C 16.4,21 14,24.8 14,29.5 L 14,32 L 31,32 L 31,29.5 C 31,24.8 28.6,21 25.4,19.2 C 27,18.2 28,16.5 28,14.5 C 28,11.5 25.5,9 22.5,9 z" />
-              <path d="M 11.5,35.5 L 33.5,35.5 L 35,39 L 10,39 z" />
-            </g>
-          )}
-          {type === "R" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
-              <path d="M 11,14 L 11,9 L 15,9 L 15,11.5 L 20.5,11.5 L 20.5,9 L 24.5,9 L 24.5,11.5 L 30,11.5 L 30,9 L 34,9 L 34,14 L 31,17 L 31,31 L 14,31 L 14,17 z" />
-              <path d="M 14,17 L 31,17" stroke={innerStroke} strokeWidth="1.5" />
-              <path d="M 14,29 L 31,29" stroke={innerStroke} strokeWidth="1.5" />
-              <path d="M 10,34.5 L 35,34.5 L 36.5,39 L 8.5,39 z" />
-            </g>
-          )}
-          {type === "N" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
-              <path d="M 22,10 C 32.5,11 38.5,18 38,31 L 15,31 C 15,24 25,21.5 26,16 C 23,16.5 20.5,18 18,20.5 C 16,22.5 13,22 11.5,19.5 C 10,17 12.5,13.5 16.5,11.5 C 18.5,10.5 20,10 22,10 z" />
-              <circle cx="17" cy="15.5" r="1.4" fill={stroke} stroke="none" />
-              <path d="M 10.5,34.5 L 34.5,34.5 L 36,39 L 9,39 z" />
-            </g>
-          )}
-          {type === "B" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
-              <circle cx="22.5" cy="8.5" r="2.5" />
-              <path d="M 22.5,11.5 C 17,14.5 14.5,20.5 15.5,31 L 29.5,31 C 30.5,20.5 28,14.5 22.5,11.5 z" />
-              <path d="M 18,21 L 27,21" stroke={innerStroke} strokeWidth="1.8" />
-              <path d="M 22.5,16.5 L 22.5,25.5" stroke={innerStroke} strokeWidth="1.8" />
-              <path d="M 10.5,34.5 L 34.5,34.5 L 36,39 L 9,39 z" />
-            </g>
-          )}
-          {type === "Q" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
-              <circle cx="8" cy="13" r="2.2" />
-              <circle cx="15.5" cy="10" r="2.2" />
-              <circle cx="22.5" cy="8.5" r="2.4" />
-              <circle cx="29.5" cy="10" r="2.2" />
-              <circle cx="37" cy="13" r="2.2" />
-              <path d="M 8,15.2 L 13,31 L 32,31 L 37,15.2 L 30,23 L 22.5,11.5 L 15,23 z" />
-              <path d="M 10,34.5 L 35,34.5 L 36.5,39 L 8.5,39 z" />
-            </g>
-          )}
-          {type === "K" && (
-            <g fill={fill} stroke={stroke} strokeWidth="2.4" strokeLinejoin="round">
-              <path d="M 22.5,6.5 L 22.5,14.5 M 18.5,10.5 L 26.5,10.5" stroke={stroke} strokeWidth="2.6" strokeLinecap="round" />
-              <path d="M 22.5,14.5 C 16.5,14.5 13,19.5 14,31 L 31,31 C 32,19.5 28.5,14.5 22.5,14.5 z" />
-              <path d="M 14,24 L 31,24" stroke={innerStroke} strokeWidth="1.6" />
-              <path d="M 10,34.5 L 35,34.5 L 36.5,39 L 8.5,39 z" />
-            </g>
-          )}
-        </svg>
+        <img
+          src={PIECE_IMAGES[piece]}
+          alt={piece}
+          draggable={false}
+          className={`${className} select-none pointer-events-none object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]`}
+        />
       );
     }
 
@@ -319,6 +309,7 @@
 
       const [fbReady, setFbReady] = useState(Boolean(window.RewineFirebase));
       const [dbStatus, setDbStatus] = useState('connecting');
+      const [language, setLanguage] = useState('bn');
       const [user, setUser] = useState(localInit.user || null);
       const [userData, setUserData] = useState(localInit.userData || null);
       const [activeTab, setActiveTab] = useState('lobby');
@@ -648,7 +639,10 @@
             const directSnap = await getDoc(doc(db, 'rewine_users', raw));
             if (directSnap.exists()) {
               const linked = { uid: raw, ...directSnap.data() };
-              setUser({ uid: raw });
+              if (user?.uid && user.uid !== raw) {
+                showToast('You cannot sign in as another user by entering their UID. Use the account login flow.', 'error');
+                return;
+              }
               setUserData(linked);
               setEditUsername(linked.username);
               setEditAvatar(linked.avatar);
@@ -664,8 +658,8 @@
             if (!qSnap.empty) {
               const docFound = qSnap.docs[0];
               const linked = { uid: docFound.id, ...docFound.data() };
-              setUser({ uid: docFound.id });
-              setUserData(linked);
+              showToast('User found. For account security, connecting by username does not switch your signed-in account.', 'error');
+              return;
               setEditUsername(linked.username);
               setEditAvatar(linked.avatar);
               saveLocalState({ user: { uid: docFound.id }, userData: linked });
@@ -1196,7 +1190,7 @@
         let savedToCloud = false;
         if (fbReady && window.RewineFirebase) {
           try {
-            const { db, collection, doc, setDoc, updateDoc, addDoc, serverTimestamp } = window.RewineFirebase;
+            const { db, collection, doc, setDoc, getDoc, updateDoc, addDoc, serverTimestamp } = window.RewineFirebase;
             const userRef = doc(db, 'rewine_users', activeUid);
             const snap = await getDoc(userRef);
             if (!snap.exists()) {
@@ -1231,7 +1225,7 @@
         setTrxId('');
         showToast(
           txType === 'add'
-            ? `অ্যাড পয়েন্ট রিকোয়েস্ট (${amt} PTS) জমা হয়েছে!${savedToCloud ? ' (ডাটাবেজ)' : ' (লোকাল সিঙ্ক)'}`
+            ? `অ্যাড পয়েন্ট রিকোয়েস্ট (${amt} PTS) জমা হয়েছে!${savedToCloud ? ' (ডাটাবেজ)' : ' (শুধু এই ডিভাইসে — সার্ভারে সেভ হয়নি)'}`
             : `উইথড্র রিকোয়েস্ট (${amt} PTS → নেট ${calculatedNetBdt} BDT) জমা হয়েছে!`
         );
       };
@@ -1462,6 +1456,18 @@
               </nav>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextLanguage = language === 'bn' ? 'en' : 'bn';
+                    setLanguage(nextLanguage);
+                    if (window.setRewineLanguage) window.setRewineLanguage(nextLanguage);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black border border-indigo-400/30"
+                  aria-label="Switch language"
+                >
+                  {language === 'bn' ? 'English' : 'বাংলা'}
+                </button>
                 <div className="hidden sm:flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1">
                   <button
                     onClick={() => setAccountMode('real')}
@@ -2124,7 +2130,8 @@
                 </div>
 
                 <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8">
-                  <h2 className="text-xl font-black text-white mb-6">প্রোফাইল সেটিংস</h2>
+                  <h2 className="text-xl font-black text-white mb-2">প্রোফাইল সেটিংস</h2>
+                  <p className="text-xs text-slate-400 mb-6">Wallet request email alerts are sent to the site owner after Firebase Trigger Email is configured.</p>
                   <form onSubmit={handleProfileSave} className="space-y-6">
                     <div className="flex flex-col items-center gap-4">
                       <img
