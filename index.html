@@ -633,45 +633,27 @@
             'from-cyan-500 to-sky-600'
         ];
  
-        // ---- TURN SETTINGS (optional: add your own Metered TURN credentials for strict NAT/mobile data) ----
-        const METERED_DOMAIN = '';
-        const METERED_API_KEY = '';
- 
+        // ---- WebRTC ICE SETTINGS: STUN ONLY (TURN relay disabled) ----
+        // STUN-only keeps setup simple and avoids unreliable public TURN credentials.
+        // Some carrier/Wi-Fi networks require TURN; those networks may not connect
+        // until a private, authenticated TURN service is configured.
+        const USE_TURN_SERVER = false;
         const ICE_SERVERS = {
-            iceCandidatePoolSize: 4,
+            iceCandidatePoolSize: 8,
+            iceTransportPolicy: 'all',
+            bundlePolicy: 'max-bundle',
+            rtcpMuxPolicy: 'require',
             iceServers: [
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun1.l.google.com:19302' },
-                { urls: 'stun:stun2.l.google.com:19302' },
-                { urls: 'stun:global.stun.twilio.com:3478' },
-                {
-                    urls: [
-                        'turn:openrelay.metered.ca:80',
-                        'turn:openrelay.metered.ca:443',
-                        'turns:openrelay.metered.ca:443?transport=tcp',
-                        'turn:openrelay.metered.ca:443?transport=tcp'
-                    ],
-                    username: 'openrelayproject',
-                    credential: 'openrelayproject'
-                }
+                { urls: 'stun:stun2.l.google.com:19302' }
             ]
         };
-        let resolvedIceConfig = null;
+        let resolvedIceConfig = ICE_SERVERS;
+
         async function ensureIceConfig() {
-            if (resolvedIceConfig) return resolvedIceConfig;
-            resolvedIceConfig = ICE_SERVERS;
-            if (METERED_DOMAIN && METERED_API_KEY) {
-                try {
-                    const ctrl = new AbortController();
-                    const t = setTimeout(() => ctrl.abort(), 4000);
-                    const r = await fetch(`https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${METERED_API_KEY}`, { signal: ctrl.signal });
-                    clearTimeout(t);
-                    const list = await r.json();
-                    if (Array.isArray(list) && list.length) {
-                        resolvedIceConfig = { iceCandidatePoolSize: 4, iceServers: list };
-                    }
-                } catch (e) { console.warn('TURN credential fetch failed, using defaults', e); }
-            }
+            // TURN is intentionally disabled. Set USE_TURN_SERVER=true and add
+            // private TURN credentials only if STUN-only cannot connect on your networks.
             return resolvedIceConfig;
         }
  
@@ -1860,6 +1842,7 @@
                 showCallOverlay(peer, callState.mode, 'outgoing');
                 await ensureIceConfig();
                 setupPeerConnection(peerId, callId);
+                setCallDiag('Preparing secure connection...');
  
                 stream.getTracks().forEach(track => callState.pc.addTrack(track, stream));
  
@@ -1944,10 +1927,7 @@
  
                 try {
                     await callState.pc.setRemoteDescription(new RTCSessionDescription(packet.sdp));
-                    for (const cand of callState.pendingCandidates) {
-                        try { await callState.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
-                    }
-                    callState.pendingCandidates = [];
+                    await flushPendingIceCandidates();
                     document.getElementById('call-status-text').textContent = 'Connecting...';
                 } catch (e) {
                     console.error('Could not apply call answer:', e);
@@ -1958,12 +1938,14 @@
             } else if (packet.type === 'ice-candidate') {
                 if (!packet.candidate) return;
                 if (!callState.active || callState.peerId !== senderId) {
-                    (earlyCandidates[senderId] = earlyCandidates[senderId] || []).push(packet.candidate);
+                    const waiting = (earlyCandidates[senderId] = earlyCandidates[senderId] || []);
+                    if (waiting.length < 80) waiting.push(packet.candidate);
                     return;
                 }
                 if (callId && callState.callId && callId !== callState.callId) return;
                 if (callState.pc && callState.pc.remoteDescription) {
-                    try { await callState.pc.addIceCandidate(new RTCIceCandidate(packet.candidate)); } catch (e) {}
+                    try { await callState.pc.addIceCandidate(new RTCIceCandidate(packet.candidate)); }
+                    catch (e) { console.warn('Could not add remote ICE candidate:', e); }
                 } else {
                     callState.pendingCandidates.push(packet.candidate);
                 }
@@ -2022,10 +2004,7 @@
  
                 stream.getTracks().forEach(track => callState.pc.addTrack(track, stream));
  
-                for (const cand of callState.pendingCandidates) {
-                    try { await callState.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
-                }
-                callState.pendingCandidates = [];
+                await flushPendingIceCandidates();
  
                 const answer = await callState.pc.createAnswer();
                 await callState.pc.setLocalDescription(answer);
@@ -2036,7 +2015,7 @@
                 kickRemotePlayback();
             } catch (err) {
                 console.error('Failed to accept call:', err);
-                showToast('Permission denied for microphone/camera.', 'info');
+                showToast('Could not start the call. Allow microphone/camera permissions and check that another app is not using them.', 'info');
                 rejectIncomingCall();
             }
         }
@@ -2059,6 +2038,18 @@
             if (el && !callState.connectedAt) el.textContent = text;
         }
  
+        async function flushPendingIceCandidates() {
+            if (!callState.pc || !callState.pc.remoteDescription || !callState.pendingCandidates.length) return;
+            const queued = callState.pendingCandidates.splice(0);
+            for (const candidate of queued) {
+                try {
+                    await callState.pc.addIceCandidate(new RTCIceCandidate(candidate));
+                } catch (err) {
+                    console.warn('Skipped an invalid/late ICE candidate:', err);
+                }
+            }
+        }
+
         function setupPeerConnection(peerId, callId) {
             const pc = new RTCPeerConnection(resolvedIceConfig || ICE_SERVERS);
             callState.pc = pc;
@@ -2119,7 +2110,9 @@
  
             pc.oniceconnectionstatechange = () => {
                 const st = pc.iceConnectionState;
-                if (st === 'checking') setCallDiag('Connecting...');
+                if (st === 'checking') setCallDiag('Connecting to the other phone...');
+                else if (st === 'disconnected') setCallDiag('Network interrupted. Reconnecting...');
+                else if (st === 'failed') setCallDiag('Connection failed — check TURN/network settings.');
                 if (st === 'connected' || st === 'completed') onUp();
             };
  
@@ -2133,9 +2126,7 @@
                 } else if (pc.connectionState === 'failed') {
                     clearTimeout(disconnectTimer);
                     if (callState.pc === pc) {
-                        showToast(gotRelay
-                            ? 'Could not connect the call. Check both internet connections.'
-                            : 'Call blocked by the network. Try Wi-Fi or add your own TURN server.', 'info');
+                        showToast('Could not connect. Check Firebase signaling permissions and both phones’ internet/network restrictions. Some networks require a TURN relay.', 'info');
                         endCurrentCall(true, 'Connection failed');
                     }
                 }
@@ -2143,10 +2134,10 @@
  
             connectTimer = setTimeout(() => {
                 if (callState.pc === pc && !callState.connectedAt) {
-                    showToast('Call could not connect. Try Wi-Fi or add a TURN server.', 'info');
+                    showToast('No connection after 30 seconds. Check Firebase signaling rules, internet access, and microphone/camera permissions. Some mobile networks block STUN-only calls.', 'info');
                     endCurrentCall(true, 'Connection failed');
                 }
-            }, 45000);
+            }, 30000);
         }
  
         function showCallOverlay(peer, mode, direction) {
@@ -2299,6 +2290,7 @@
             callState.callId = null;
             callState.direction = null;
             callState.peerId = null;
+            callState.callId = null;
             callState.pc = null;
             callState.localStream = null;
             callState.remoteStream = null;
@@ -2364,4 +2356,234 @@
         }
     </script>
 </body>
+</html>State.speakerOn ? 'ph-fill ph-speaker-high text-xl' : 'ph-fill ph-speaker-low text-xl';
+            btn.classList.toggle('bg-emerald-500/80', callState.speakerOn);
+            btn.classList.toggle('bg-white/15', !callState.speakerOn);
+        }
+ 
+        // Routes sound to the loudspeaker, or to the earpiece when the browser exposes one.
+        // Where a browser cannot choose an output (e.g. iPhone Safari), "off" lowers the volume instead.
+        async function applySpeakerRoute() {
+            const outputs = [document.getElementById('remote-audio')].filter(Boolean);
+            let routed = false;
+            try {
+                if (outputs[0] && typeof outputs[0].setSinkId === 'function' && navigator.mediaDevices.enumerateDevices) {
+                    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+                    const speaker = devices.find(d => /speaker/i.test(d.label) && !/ear|receiver/i.test(d.label)) ||
+                                    devices.find(d => d.deviceId === 'default');
+                    const earpiece = devices.find(d => /ear|receiver|handset/i.test(d.label));
+                    const target = callState.speakerOn ? speaker : earpiece;
+                    if (target) {
+                        for (const el of outputs) await el.setSinkId(target.deviceId);
+                        routed = true;
+                    }
+                }
+            } catch (e) { console.warn('Audio output routing unavailable:', e); }
+            outputs.forEach(el => { el.volume = (callState.speakerOn || routed) ? 1 : 0.3; });
+            return routed;
+        }
+ 
+        async function toggleSpeaker() {
+            callState.speakerOn = !callState.speakerOn;
+            updateSpeakerButton();
+            const routed = await applySpeakerRoute();
+            showToast(callState.speakerOn ? 'Loudspeaker on'
+                : (routed ? 'Loudspeaker off (earpiece)' : 'Loudspeaker off (quiet mode)'), 'info');
+        }
+ 
+        function toggleCallMic() {
+            if (!callState.localStream) return;
+            callState.micEnabled = !callState.micEnabled;
+            callState.localStream.getAudioTracks().forEach(t => { t.enabled = callState.micEnabled; });
+ 
+            const btn = document.getElementById('btn-toggle-mic');
+            const icon = document.getElementById('icon-call-mic');
+            if (callState.micEnabled) {
+                icon.className = 'ph-fill ph-microphone text-xl';
+                btn.classList.remove('bg-rose-600');
+            } else {
+                icon.className = 'ph-fill ph-microphone-slash text-xl';
+                btn.classList.add('bg-rose-600');
+            }
+        }
+ 
+        function toggleCallCamera() {
+            if (!callState.localStream) return;
+            callState.camEnabled = !callState.camEnabled;
+            callState.localStream.getVideoTracks().forEach(t => { t.enabled = callState.camEnabled; });
+ 
+            const btn = document.getElementById('btn-toggle-cam');
+            const icon = document.getElementById('icon-call-cam');
+            if (callState.camEnabled) {
+                icon.className = 'ph-fill ph-video-camera text-xl';
+                btn.classList.remove('bg-rose-600');
+            } else {
+                icon.className = 'ph-fill ph-video-camera-slash text-xl';
+                btn.classList.add('bg-rose-600');
+            }
+        }
+ 
+        function endCurrentCall(notifyPeer = true, customReason = '') {
+            const peerId = callState.peerId;
+            const mode = callState.mode;
+            const wasConnected = Boolean(callState.connectedAt);
+            const durationSec = wasConnected ? Math.floor((Date.now() - callState.connectedAt) / 1000) : 0;
+ 
+            if (notifyPeer && peerId) {
+                publishDirectPacket(peerId, {
+                    type: 'call-end',
+                    id: state.currentUser.id,
+                    to: peerId
+                });
+ 
+                const logLabel = customReason
+                    ? `${customReason} (${mode})`
+                    : wasConnected
+                        ? `${mode === 'video' ? 'Video' : 'Voice'} call • ${formatDuration(durationSec)}`
+                        : `Canceled ${mode} call`;
+                appendChatMessage(peerId, 'system', logLabel, 'call-log');
+            }
+ 
+            cleanupCallMedia();
+            document.getElementById('call-modal').classList.add('hidden');
+        }
+ 
+        function cleanupCallMedia() {
+            clearTimeout(callState.ringTimeout);
+            clearInterval(callState.timerInterval);
+ 
+            if (callState.localStream) {
+                callState.localStream.getTracks().forEach(t => t.stop());
+            }
+            if (callState.pc) {
+                try { callState.pc.close(); } catch (e) {}
+            }
+ 
+            document.getElementById('remote-video').srcObject = null;
+            const rvEl = document.getElementById('remote-video');
+            rvEl.onplaying = null; rvEl.onloadedmetadata = null; rvEl.onresize = null;
+            rvEl.classList.add('opacity-0');
+            document.getElementById('remote-audio').srcObject = null;
+            document.getElementById('local-video').srcObject = null;
+ 
+            callState.active = false;
+            callState.direction = null;
+            callState.peerId = null;
+            callState.callId = null;
+            callState.pc = null;
+            callState.localStream = null;
+            callState.remoteStream = null;
+            callState.pendingOffer = null;
+            callState.pendingCandidates = [];
+            callState.connectedAt = null;
+        }
+ 
+        // --- 10. SHARE LIVE RADAR LINK ---
+        function shareLiveRadarLink() {
+            const url = window.location.href;
+            if (navigator.share && url.startsWith('http')) {
+                navigator.share({
+                    title: 'GeoChat Live — Real GPS Proximity Chat & Calls',
+                    text: `Join me on GeoChat Live! Open this link to see my real GPS pin, chat, and make audio/video calls.`,
+                    url
+                }).catch(() => {});
+            } else {
+                const tempInput = document.createElement('input');
+                tempInput.value = url;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Radar link copied! Open it on another device or tab to connect live.', 'success');
+                } catch (e) {
+                    showToast('Open this page on a second phone or browser tab to see both real GPS pins!', 'info');
+                }
+                document.body.removeChild(tempInput);
+            }
+        }
+ 
+        // --- 11. GEOMETRY, TIME & UI HELPERS ---
+        function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+ 
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+ 
+        function formatDistance(meters) {
+            if (meters < 1000) return `${Math.round(meters)}m`;
+            return `${(meters / 1000).toFixed(1)}km`;
+        }
+ 
+        function formatTime(date) {
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+ 
+        function formatDuration(totalSeconds) {
+            const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+            const secs = String(totalSeconds % 60).padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+ 
+        function formatRelativeTime(timestamp) {
+            if (!timestamp) return 'recently';
+            const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
+            if (diffSec < 60) return 'just now';
+            const diffMin = Math.floor(diffSec / 60);
+            if (diffMin < 60) return `${diffMin}m ago`;
+            const diffHr = Math.floor(diffMin / 60);
+            if (diffHr < 24) return `${diffHr}h ago`;
+            const diffDay = Math.floor(diffHr / 24);
+            return `${diffDay}d ago`;
+        }
+ 
+        function hashCode(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return hash;
+        }
+ 
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+ 
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = type === 'success' 
+                ? 'bg-emerald-600 text-white' 
+                : 'bg-slate-900/95 text-white border border-slate-700';
+ 
+            toast.className = `${colors} backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-[-10px] opacity-0`;
+            toast.innerHTML = `
+                <i class="ph-fill ${type === 'success' ? 'ph-check-circle' : 'ph-info'} text-base shrink-0"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+ 
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+            });
+ 
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+    </script>
+</body>
 </html>
+ 
