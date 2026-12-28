@@ -20,6 +20,10 @@
  
     <!-- MQTT.js for Serverless, Zero-Database Real-Time Geographic Proximity Mesh -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <!-- Firebase Realtime Database (Compat SDK for single-file HTML) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
  
     <style>
         body {
@@ -216,7 +220,7 @@
                     📡
                 </div>
                 <h2 class="text-xl font-bold tracking-tight">GeoChat Live Radar</h2>
-                <p class="text-blue-100 text-xs sm:text-sm mt-1">100% Real GPS • Saved Locally • P2P Audio & Video.</p>
+                <p class="text-blue-100 text-xs sm:text-sm mt-1">100% Real GPS • Saved Locally & Firebase RTDB • P2P Audio & Video.</p>
             </div>
  
             <form id="setup-form" onsubmit="handleProfileSubmit(event)" class="p-6 space-y-5 max-h-[68vh] overflow-y-auto">
@@ -378,7 +382,7 @@
         <div class="bg-blue-50/90 border-b border-blue-100 px-4 py-2 flex items-center justify-between text-[11px] text-blue-700 shrink-0">
             <span class="flex items-center gap-1.5 font-medium">
                 <i class="ph-fill ph-shield-check text-blue-600 text-sm"></i>
-                P2P Chat & Calls • Saved Locally
+                P2P Chat & Calls • Firebase RTDB Sync
             </span>
             <button onclick="shareMyLocationPinInChat()" class="font-bold underline hover:text-blue-900">Send GPS Pin</button>
         </div>
@@ -411,7 +415,6 @@
  
     <!-- WEBRTC AUDIO & VIDEO CALL OVERLAY MODAL -->
     <div id="call-modal" class="hidden fixed inset-0 z-[1200] bg-slate-950/95 backdrop-blur-xl flex flex-col justify-between p-6 text-white transition-all">
-        <!-- Remote Video Stream (plays audio+video directly; no muted attribute so browsers play sound reliably) -->
         <video id="remote-video" autoplay playsinline webkit-playsinline class="absolute inset-0 w-full h-full object-cover z-0 opacity-0 pointer-events-none"></video>
         <audio id="remote-audio" autoplay playsinline class="hidden"></audio>
  
@@ -483,6 +486,135 @@
     </div>
  
     <script>
+        // --- 0. FIREBASE REALTIME DATABASE CONFIG ---
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyD8nOP4m6mQt-EVP_IGBy-j_h3STCnxCGE",
+            authDomain: "geo-chat-admin.firebaseapp.com",
+            databaseURL: "https://geo-chat-admin-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "geo-chat-admin",
+            storageBucket: "geo-chat-admin.firebasestorage.app",
+            messagingSenderId: "1001584627416",
+            appId: "1:1001584627416:web:a029956f9abf2a1d0951ad",
+            measurementId: "G-YCGJ7MKB6S"
+        };
+
+        let rtdb = null;
+        let rtdbListenersStarted = false;
+
+        function initFirebaseRTDB() {
+            if (!window.firebase || !FIREBASE_CONFIG.databaseURL) return null;
+            try {
+                if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+                rtdb = firebase.database();
+                if (!rtdbListenersStarted && state.currentUser && state.currentUser.id) {
+                    rtdbListenersStarted = true;
+                    startRTDBListeners();
+                }
+                return rtdb;
+            } catch (e) {
+                console.warn('Firebase RTDB init failed:', e);
+                return null;
+            }
+        }
+
+        function pushPresenceToRTDB() {
+            const db = rtdb || initFirebaseRTDB();
+            const u = state.currentUser;
+            if (!db || !u || !u.id || u.lat === null || u.lng === null) return;
+
+            const userRef = db.ref(`geochat/users/${u.id}`);
+            const payload = {
+                id: u.id,
+                name: u.name,
+                avatar: u.avatar,
+                status: u.status,
+                lat: Number(Number(u.lat).toFixed(2)),
+                lng: Number(Number(u.lng).toFixed(2)),
+                accuracy: Math.max(Number(u.accuracy || 0), 1000),
+                country: u.country,
+                division: u.division,
+                district: u.district,
+                city: u.city,
+                isOnline: true,
+                lastSeen: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            userRef.onDisconnect().update({
+                isOnline: false,
+                lastSeen: firebase.database.ServerValue.TIMESTAMP
+            }).catch(() => {});
+            userRef.set(payload).catch(() => {});
+        }
+
+        function setOfflineInRTDB() {
+            if (!rtdb || !state.currentUser || !state.currentUser.id) return;
+            rtdb.ref(`geochat/users/${state.currentUser.id}`).update({
+                isOnline: false,
+                lastSeen: firebase.database.ServerValue.TIMESTAMP
+            }).catch(() => {});
+        }
+
+        function pushDirectPacketToRTDB(recipientId, packet) {
+            const db = rtdb || initFirebaseRTDB();
+            if (!db || !recipientId || !packet) return;
+
+            if (packet.type === 'dm' && packet.msgId) {
+                db.ref(`geochat/messages/${recipientId}/${packet.msgId}`).set({
+                    ...packet,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP
+                }).catch(() => {});
+            } else if (packet.type && (packet.type.startsWith('call-') || packet.type === 'ice-candidate')) {
+                const key = db.ref(`geochat/signals/${recipientId}`).push().key;
+                if (key) {
+                    db.ref(`geochat/signals/${recipientId}/${key}`).set({
+                        ...packet,
+                        createdAt: firebase.database.ServerValue.TIMESTAMP
+                    }).catch(() => {});
+                }
+            }
+        }
+
+        function startRTDBListeners() {
+            if (!rtdb) return;
+            const myId = state.currentUser.id;
+
+            rtdb.ref('geochat/users').on('value', (snap) => {
+                const users = snap.val() || {};
+                Object.values(users).forEach((u) => {
+                    if (!u || !u.id || u.id === myId) return;
+                    handleIncomingMeshPacket({
+                        type: u.isOnline ? 'presence' : 'bye',
+                        id: u.id,
+                        name: u.name,
+                        avatar: u.avatar,
+                        status: u.status,
+                        lat: u.lat,
+                        lng: u.lng,
+                        accuracy: u.accuracy,
+                        country: u.country,
+                        division: u.division,
+                        district: u.district,
+                        city: u.city,
+                        ts: typeof u.lastSeen === 'number' ? u.lastSeen : Date.now()
+                    });
+                });
+            });
+
+            rtdb.ref(`geochat/messages/${myId}`).on('child_added', (snap) => {
+                const pkt = snap.val();
+                if (!pkt || pkt.id === myId) return;
+                handleIncomingMeshPacket(pkt);
+                snap.ref.remove().catch(() => {});
+            });
+
+            rtdb.ref(`geochat/signals/${myId}`).on('child_added', (snap) => {
+                const pkt = snap.val();
+                if (!pkt || pkt.id === myId) return;
+                handleIncomingMeshPacket(pkt);
+                snap.ref.remove().catch(() => {});
+            });
+        }
+
         // --- 1. LOCAL STORAGE KEYS & APPLICATION STATE ---
         const STORAGE_KEYS = {
             USER: 'geochat_saved_user_v1',
@@ -933,9 +1065,11 @@
             else map.setView([lat, lng], 16);
         }
  
-        // --- 6. SERVERLESS MESH ---
+        // --- 6. SERVERLESS MESH + FIREBASE RTDB ---
         function initServerlessMesh() {
             const myId = state.currentUser.id;
+            initFirebaseRTDB();
+
             if ('BroadcastChannel' in window) {
                 broadcastChannel = new BroadcastChannel('geochat_live_mesh_v1');
                 broadcastChannel.onmessage = (event) => handleIncomingMeshPacket(event.data);
@@ -961,7 +1095,7 @@
                 });
  
                 mqttClient.on('connect', () => {
-                    setMeshStatus('LIVE MESH', 'emerald');
+                    setMeshStatus('LIVE MESH + DB', 'emerald');
                     mqttClient.subscribe(`geochat/live/v1/dm/${myId}`, { qos: 1 });
                     if (state.currentUser.lat !== null) {
                         updateGeographicSubscriptions(state.currentUser.lat, state.currentUser.lng);
@@ -969,12 +1103,12 @@
                     }
                 });
                 mqttClient.on('reconnect', () => setMeshStatus('RECONNECTING', 'amber'));
-                mqttClient.on('offline', () => setMeshStatus('OFFLINE', 'rose'));
+                mqttClient.on('offline', () => setMeshStatus(rtdb ? 'FIREBASE RTDB' : 'OFFLINE', rtdb ? 'emerald' : 'rose'));
                 mqttClient.on('message', (topic, payloadBuffer) => {
                     try { handleIncomingMeshPacket(JSON.parse(payloadBuffer.toString())); } catch (e) {}
                 });
             } catch (err) {
-                setMeshStatus('LOCAL TAB MODE', 'amber');
+                setMeshStatus(rtdb ? 'FIREBASE RTDB' : 'LOCAL TAB MODE', 'amber');
             }
  
             heartbeatInterval = setInterval(() => {
@@ -985,6 +1119,7 @@
  
             const sendImmediateOfflineSignal = () => {
                 if (callState.active) return;
+                setOfflineInRTDB();
                 if (state.currentUser.lat !== null) {
                     const byePacket = { type: 'bye', id: state.currentUser.id, ts: Date.now() };
                     publishToAreaGrid(byePacket);
@@ -1067,6 +1202,7 @@
                 const isSignal = packet && packet.type && (packet.type.startsWith('call-') || packet.type === 'ice-candidate');
                 mqttClient.publish(`geochat/live/v1/dm/${recipientId}`, JSON.stringify(packet), { qos: isSignal ? 1 : 0, retain: false });
             }
+            pushDirectPacketToRTDB(recipientId, packet);
         }
  
         function broadcastPresenceHeartbeat() {
@@ -1078,6 +1214,7 @@
                 accuracy: Math.max(Number(accuracy || 0), 1000),
                 country, division, district, city, ts: Date.now()
             });
+            pushPresenceToRTDB();
         }
  
         function handleIncomingMeshPacket(packet) {
@@ -1638,7 +1775,7 @@
             const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             appendChatMessage(recipientId, 'me', text, msgType, msgId);
             const peer = state.peers[recipientId];
-            if (peer && !peer.isOnline) showToast(`${peer.name} is currently offline; message saved locally.`, 'info');
+            if (peer && !peer.isOnline) showToast(`${peer.name} is currently offline; message queued in Firebase RTDB.`, 'info');
             publishDirectPacket(recipientId, {
                 type: 'dm', id: state.currentUser.id, to: recipientId, msgId, msgType, text,
                 senderProfile: {
@@ -1685,7 +1822,7 @@
             peerTypingTimeout = setTimeout(() => indicator.classList.add('hidden'), 2500);
         }
  
-        // --- 9. FIXED WEBRTC REAL-TIME AUDIO & VIDEO CALLING ---
+        // --- 9. WEBRTC REAL-TIME AUDIO & VIDEO CALLING ---
         async function initiateWebRTCCall(mode = 'audio') {
             const peerId = state.activeChatPeerId;
             if (!peerId) return;
@@ -1765,7 +1902,6 @@
                     handleIncomingMeshPacket({ type: 'presence', id: senderId, ...packet.callerProfile });
                 }
  
-                // Deduplicate strictly using unique callId (fixes repeat call blocking bug!)
                 if (callId && seenCallIds.has(callId)) return;
                 if (callId) {
                     seenCallIds.add(callId);
@@ -1950,7 +2086,6 @@
                 const remoteAudio = document.getElementById('remote-audio');
  
                 if (callState.mode === 'video' || event.track.kind === 'video') {
-                    // Use <video> directly for both video & audio (prevents mobile browsers from blocking audio)
                     remoteAudio.srcObject = null;
                     remoteVideo.muted = false;
                     if (remoteVideo.srcObject !== remoteStream) remoteVideo.srcObject = remoteStream;
@@ -1967,7 +2102,6 @@
                         else remoteVideo.play().catch(() => {});
                     }, 500);
                 } else {
-                    // Audio-only call
                     if (remoteAudio.srcObject !== remoteStream) remoteAudio.srcObject = remoteStream;
                     remoteAudio.play().catch(() => {});
                 }
